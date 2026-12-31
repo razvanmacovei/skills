@@ -23,6 +23,7 @@ A ticket is a claim. Before you build:
 
 - One change, one worktree, one branch: `git fetch origin && git worktree add --no-track .claude/worktrees/<name> -b fix/<name> origin/<target>`. Without `--no-track` the new branch follows the target, and a push can land there. Put `.claude/worktrees/` into `.git/info/exclude` once. Check `pwd` before the first edit. The main checkout belongs to everybody.
 - For a defect, first the test that fails for the right reason. Then the smallest change that removes the cause.
+- Read what the repository says about its product, its design and its security before you choose a way, often in `docs/PRODUCT.md`, `docs/DESIGN.md` and `docs/SECURITY.md`. They settle what you would otherwise guess, such as what has to be protected and from whom.
 - Write in the way of the code around it. Reuse before you add. What you find on the way and nobody asked for goes on a list, except a small fault in the lines you are changing.
 - Run the tests of the whole package you touched and of whoever uses a helper you changed. A failing test is repaired in the code, not in the test. After three attempts stop and say what each one ruled out.
 - The matching skill has the rules no linter finds: `backend`, `platform`, `ui` with `ux`, `landing`.

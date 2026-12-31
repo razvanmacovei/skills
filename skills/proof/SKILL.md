@@ -23,6 +23,8 @@ Say for each, before you try it, what you would see if it were broken. If you ca
 
 ## 3. Try each point
 
+Has the project a skill that says how to start and try it, often called `verify`? Follow it. If there is none and you had to find out how to start the thing, sign in or make test data, offer to write that down as `.claude/skills/verify/SKILL.md`, without passwords: the next proof then begins where this one ended.
+
 1. Record how things are now.
 2. Do what a user or a client of the product does, through the same address.
 3. Ask the system afterwards with a separate read. The reply to your own write only shows what was promised.

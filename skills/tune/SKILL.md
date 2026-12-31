@@ -96,7 +96,7 @@ After a restart the person types `/status` (the model), `/effort`, `/autocompact
 ## Habits worth more than settings
 
 1. Say what you want, not how: "remove the causes of our flaky tests, the data is in CI", not ten steps.
-2. Give Claude a way to check its own work: a browser, a simulator, a container it can start. Write it down as a skill of the project. If you take one thing from this page, take this one.
+2. Give Claude a way to check its own work: a browser, a simulator, a container it can start. Write it down as a skill of the project called `verify`; the `proof` skill looks for it. If you take one thing from this page, take this one.
 3. `/clear` between tasks that have nothing in common.
 4. Connect the few tools you really work with. When Claude decides badly, ask what it could not see.
 5. Fresh eyes before a merge: `/code-review`, or a reviewer who has not seen the conversation.
