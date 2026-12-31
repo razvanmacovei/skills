@@ -2,6 +2,14 @@
 
 What changes for somebody who uses the skills or the plugin. The numbers are the versions of the `overwatch` plugin, the newest first. A skill copied alone has no number: go by the date.
 
+## 1.2.6 (2026-12-31)
+
+- **work**: a vague wish becomes a clear request first. The agent finds out what it can. A small one it builds and says what it assumed; otherwise it sends one message with the open questions, a recommended answer to each, and what is not part of it.
+- **work**: a new page, `diagnose.md`, for defects whose cause hides: one command that shows it, a short list of causes, one ruled out at a time.
+- **work**: no force-push on any pushed branch, as the hook of the plugin already has it.
+- **All skills**: rules that were said twice are said once, and numbers that disagreed now agree. A figure on a page starts when a third of it is in view, a rule that must never be broken becomes a hook, and the end card of a film has at least 2.5 seconds.
+- **Pool**: a worker stops after three failed attempts, not two, and no longer holds a wait of more than ten minutes.
+
 ## 1.2.5 (2026-12-31)
 
 - **`ow` in a terminal**: with two copies of the plugin installed it starts the one that is switched on. Run `ow link` once more to get it.

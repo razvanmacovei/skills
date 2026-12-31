@@ -17,7 +17,7 @@ The six steps of the picture. A small fix passes through them in minutes, a risk
 
 ### 1. Judge
 
-**Is it still a problem, and what is really wrong?** The agent reads the current code and checks that the problem still exists, that nobody has solved it already, where the cause is and where else the same mistake sits.
+**Is it still a problem, and what is really wrong?** The agent reads the current code and checks that the problem still exists, that nobody has solved it already, where the cause is and where else the same mistake sits. A cause that hides is hunted with a method, not with guesses. Is it only an idea so far, the agent makes it a clear request first: for whom, what stays out, how you will see that it works.
 
 *You:* answer the questions only you can decide. Each comes with a recommendation.
 

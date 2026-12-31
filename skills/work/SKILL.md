@@ -1,6 +1,6 @@
 ---
 name: work
-description: "The road of a change from idea to proven: judge the ticket, build in a worktree, review with fresh eyes, open the pull request, bring it to green, prove it where it runs. Use for a ticket, a fix, a feature or a batch of them, when somebody asks whether a change can merge or a ticket can close, and when you write a ticket."
+description: "The road of a change from idea to proven: make an idea clear, judge it, find the cause, build in a worktree, review with fresh eyes, open the pull request, bring it to green, prove it where it runs. Use for a ticket, a fix, a vague wish, a feature or a batch of them, for a defect nobody can explain, when somebody asks whether a change can merge or a ticket can close, and when you write a ticket."
 ---
 
 # Work
@@ -14,10 +14,15 @@ With the overwatch plugin two or more tickets, or a change that deserves a secon
 A ticket is a claim. Before you build:
 
 - **Still real?** Read the code on the freshly fetched target branch, not in an old checkout. Look for a commit, an open pull request or a second ticket that already deals with it.
-- **The cause, not the symptom**: file, function, and the input that leads there. If the cause is a guess, find a way to see it first.
+- **The cause, not the symptom**: file, function, and the input that leads there. If it is still a guess after reading the code, [diagnose.md](diagnose.md) has the way to it.
 - **Where else?** The same mistake or the same fact usually lives in more places. Search under all its names, and begin with a search that must find something.
 - **How large?** Files, services, and whether it touches data, access, deletes, locks or somebody else's interface. Those make it risky at any size.
-- **Decided?** What only the owner can decide goes out as one numbered question with your recommendation. Everything else you decide, and say so.
+- **Decided?** What only the owner can decide goes out as numbered questions, all in one message, each with the answer you recommend, so that "yes" is enough. Everything else you decide, and say so.
+
+**Only an idea so far?** "I want an export" can be built in ten ways, and there is no cause to look for. Search for work that exists, then settle who needs it and for what, what stays out, what happens in the case that hurts, and how we will see that it works. The code and the neighbouring screen or service answer most of that.
+
+- Every open point has a safe answer, and the change is small and easy to take back: ask nothing, build it and say what you assumed.
+- A wrong answer would build something else, or it is large or hard to take back: send one message and wait. It has the questions the code leaves open, usually one to three, and the request as it reads if every recommendation is accepted: a few lines, "Done when" and "Not part of it". "Just do it" is a yes to that.
 
 ## 2. Build
 
@@ -45,7 +50,7 @@ A finding counts when it names input, line and what goes wrong. Check each one y
 - Title: what changes for whom. Body: the problem, what was done, how it was checked, what was not.
 - Green means that the job that covers this change really ran. A skipped job is not a pass.
 - Red: compare with the target branch first. Red there too is a separate matter, and you say so. When no test failed by name and a download or the machine broke, run it once more and write down why. Otherwise repair the code: no retry, no skipped test, no raised limit.
-- Who may merge is written down in the repository or asked once. Never force-push a branch that others have.
+- Who may merge is written down in the repository or asked once. Never force-push a pushed branch, others may build on it: merge the target branch in instead.
 
 ## 5. Prove
 

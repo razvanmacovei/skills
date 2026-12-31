@@ -4,7 +4,7 @@ Choose by what a section has to do, not by what looks good. A page takes four or
 
 ## Show what it is
 
-**Text left, live figure right.** The product does something that can be drawn. The figure has a column of its own, and no line of it runs behind a word.
+**Text left, live figure right.** The product does something that can be drawn.
 
 **The thing itself, large.** The interface or the object convinces. Text in the centre, the product below it and wider than the text, running on into the next section, so that nobody takes the first view for the whole page. Crop instead of shrinking: a third of a screen that can be read beats a whole one that cannot.
 
@@ -91,8 +91,8 @@ The finished state is the plain style. Only this attribute hides something, and 
 </style>
 <script type="module">
 const seen = new IntersectionObserver((list) => {
-  for (const e of list) if (e.intersectionRatio > .3 || e.intersectionRect.height > innerHeight / 4) { e.target.setAttribute('data-seen', ''); seen.unobserve(e.target) }
-}, { threshold: [0, .1, .2, .3, .5] })
+  for (const e of list) if (e.intersectionRatio >= .34 || e.intersectionRect.height > innerHeight / 3) { e.target.setAttribute('data-seen', ''); seen.unobserve(e.target) }
+}, { threshold: [0, .1, .2, .34] })
 document.querySelectorAll('[data-arrive]').forEach((x) => seen.observe(x))
 document.documentElement.setAttribute('data-ready', '')
 </script>

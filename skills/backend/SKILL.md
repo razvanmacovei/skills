@@ -45,11 +45,11 @@ Open [traps.md](traps.md) when a value arrives different from what was sent, whe
 
 - Decode the response in a test into the type the real consumer uses, once per branch of the handler. A test that looks for a substring passes on an object and on an array alike.
 - Decide per field how it is cleared, and test all three: key absent, key null, key with the zero value. A list that replaces the stored one on `PATCH` needs separate add and remove calls, or the first careless client wipes it.
-- A flag that is left out when false reads like an older server that does not know it. When the reader has to tell the two apart, send false.
+- A flag that is left out when false ("omit when empty" does that) reads like an older server that does not know it. When the reader has to tell the two apart, send false always, or pin with a test what absence means in this version.
 - After adding a field, compare the set of keys at the source with the set of keys at the far end. A route that copies the body through needs no change; a typed one needs the field at every hop.
 - An empty collection is `[]` or `{}`, never null. A page that was cut says so, and a limit above the maximum is refused or reported, because a caller who counts the first page gets a wrong number without an error.
 - The error body has one shape everywhere, with a stable code for programs and a sentence for people. The message survives each hop: a proxy that turns every failure into its own 500 hides the cause.
-- Choose the status by what the caller, the client library and the proxy in front do with it. Permanent conditions get a 4xx, or 501 for a feature this installation lacks. 503 means "try again", and a proxy may retry it or take the replica out of rotation.
+- Choose the status by what the caller, the client library and the proxy in front do with it. Permanent conditions get a 4xx, or 501 for a feature this installation lacks. 503 means "try again", and a proxy may retry it or take the replica out of rotation. A proxy that is set to count 503 as a sick replica takes all of them out, one after another, and soon every endpoint fails: there, answer 503 only when leaving the rotation is what you want.
 - Work that goes on after the answer returns 202 with something to ask about later. A timeout on your side is "unknown", so the retry has to be safe.
 
 ## Data and migrations
@@ -102,7 +102,7 @@ Open [traps.md](traps.md) when a value arrives different from what was sent, whe
 
 ## Tests that prove
 
-- Copy the file, break the code, prove that the file changed and still compiles, see a named test fail, restore the copy, prove the restore. `git checkout` would take your own uncommitted fix with it.
+- Copy the file, break the code, prove with a diff and a build that the file changed and still compiles, before you read the test result: a replacement that matched nothing, or a result that did not compile and nobody saw it, can leave the test green. See a named test fail, restore the copy, prove the restore. `git checkout` would take your own uncommitted fix with it.
 - One guard at several call sites: remove it from one and expect only the tests of that one to fail.
 - Take fixtures from a captured answer of the real system. When you invent the format, code and test agree with each other and with nobody else.
 - What a mock cannot judge (constraints, JSON decoding by the other side, merge semantics of an API, transactions) gets one test against the real thing.

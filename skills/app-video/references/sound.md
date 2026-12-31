@@ -33,8 +33,7 @@ Write the sentences into `audio/script.txt`, one per line: about one and a half 
 .venv/bin/python audio/voice.py take anna <voice id>
 ```
 
-`take` prints pace, melody and damage. Take a lively and natural one: 2.1 words a second was too slow for an owner, 2.5 was right. Offer five of the kind the
-owner likes. Then set `VOICE` and `SAY` in `cues.py`; `node film.mjs sound` prints the beat at which each part starts and ends.
+`take` prints pace, melody and damage. Take a lively and natural one: 2.1 words a second was too slow for an owner, 2.5 was right. Then set `VOICE` and `SAY` in `cues.py`; `node film.mjs sound` prints the beat at which each part starts and ends.
 
 - The word falls on the picture it names. When the voice changes, the cuts are set again.
 - After a question or before a one-word answer ("Done.") leave a third of a second more than seems enough.

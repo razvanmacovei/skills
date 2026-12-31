@@ -3,6 +3,7 @@
 The texts and the code here are written for this repository. They stand on work that other people share, and these sets are worth installing beside it. No file of them is in here. Ideas and a few numbers are adapted from them, in other words:
 
 - `motion`: the question how often something is seen, and what motion is for, from Emil Kowalski.
+- `work`: the order in which a hidden defect is hunted, and questions that come with an answer, from Matt Pocock.
 - `ui`: nested radii, the outline of an image and optical alignment from make-interfaces-feel-better; the signs of a generated page from unslop, changed and shortened (CC BY 4.0).
 
 | Set | By | Licence | What to take from it | Install |

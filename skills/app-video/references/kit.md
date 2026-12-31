@@ -33,8 +33,8 @@ says what it takes.
 
 Say a time only after the first tenth is printed: a heavy scene (a shader like a black hole) takes several times as long as the rest. A film of 42 s with
 such a scene took 6 minutes as a draft, 25 in Full HD, 100 in 4K. On a laptop with a good graphics chip a draft of 30 s takes about 3 minutes, Full HD 8, 4K 25. The laptop has to be plugged
-in and stay open. `--go-on` finishes a final that was interrupted. `jobs` in `film.json` is how many browsers draw at once;
-three is right for most machines. 4K is for big screens and YouTube, Full HD is enough for a site, chat and social media.
+in and stay open. `jobs` in `film.json` is how many browsers draw at once;
+three is right for most machines. Full HD is enough for a site, chat and social media.
 The master in `out/` takes about 70 MB per second of Full HD and 250 MB of 4K. Keep it as long as somebody may still wish
 for a change.
 

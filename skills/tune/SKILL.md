@@ -85,7 +85,7 @@ Then look for older overrides that quietly win, under `env` in the settings file
 - Never force-push and never delete a remote branch. A merge into main is mine.
 ```
 
-The `CLAUDE.md` of a project holds what the code does not show: how to run and test it, known traps, house rules. No tour of the architecture, no list of files, no capitals. A project that already has an `AGENTS.md` needs no second file: it is read when there is no `CLAUDE.md`. A rule that must never be broken becomes a hook or a deny rule.
+The `CLAUDE.md` of a project holds what the code does not show: how to run and test it, known traps, house rules. No tour of the architecture, no list of files, no capitals. A project that already has an `AGENTS.md` needs no second file: it is read when there is no `CLAUDE.md`. A rule that must never be broken becomes a hook: section 4 says why a deny rule is not enough.
 
 `/doctor prompt-audit` then finds instructions that are old or contradict each other.
 

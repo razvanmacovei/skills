@@ -63,7 +63,7 @@ Open [traps.md](traps.md) when a check is green and the thing does not work, whe
 ## CI that tells the truth
 
 - For each green, name the lane and the job that covered the change. Pull request, merge queue, base branch and nightly often run different things, and "skipped" counts as passed for a required check.
-- Read the log for the name of your test. A lane that ran nothing is also green, in a few seconds.
+- Read the log for the name of your test: a hand-kept list of names or a build tag can leave it out. A lane that ran nothing, or ran another commit, is also green, often in a few seconds: read the list of steps and the commit in the log.
 - When a check is red, find out which of three it is: your change, red on the base branch as well (compare the last runs there), or the machine (no test failed by name, several unrelated jobs died together, a download broke). Only the third is run again, once, with the reason written down.
 - A check that has been red for weeks tells nothing about anything. Repair it or take it out of the required list, and say so: people learn to merge past red.
 - A baseline goes down only, in the change that earns it, measured on the merged tree with the tool and version that CI uses.
@@ -76,7 +76,7 @@ Open [traps.md](traps.md) when a check is green and the thing does not work, whe
 - A secret has one home, one owner and a date when it ends. Everything else refers to it. In a log or a ticket goes its name.
 - Rotate with overlap: accept old and new, move the users, check that nobody uses the old one, remove it. Restart what read it at start.
 - A value that was printed is burned: rotate it, also when "only the build log" saw it.
-- For a certificate check four things from the client's side: the names in it, the whole chain, the end date, and which file the process has loaded. Two directions of a connection have two certificates, and one can expire while the other still works.
+- For a certificate check four things from the client's side: the names in it, the whole chain, the end date, and which file the process has loaded. Two directions of a connection have two certificates, and one can expire while the other still works: a client reports in, but calls to it fail. Check both directions, and alert on each.
 - Alert on days left, measured on the served certificate and not on the stored one.
 
 ## Stateful systems

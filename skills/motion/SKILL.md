@@ -125,7 +125,7 @@ People come to work, every day. How long a press, a menu, a dialog or a notice t
 
 | | Public page | Product |
 |---|---|---|
-| Longest motion | 3 s for a story | a sheet that fills a phone, 500 ms |
+| Longest motion | 3 s for a story | a sheet that fills a phone, 500 ms; longer only for a first run or a success that took effort |
 | Entrance when the screen opens | one figure | none |
 | Loop | with rest, with a pause button | only a sign that work goes on |
 | Scroll linked motion | yes | only edge fades and sticky shadows |

@@ -75,5 +75,5 @@ Only `PASS` closes a point: a second agent saw it too. `NOT_CONFIRMED` is run ag
 
 1. Look for what did not happen: `not_covered`, `not_done`, `blocked`, `not_walked`, `NOT_RUN`. None of them is a pass. Name each to the owner.
 2. Open the lines behind a claim before you repeat it. A result is information, not a decision and not a yes.
-3. After a merge remove the worktree with `git worktree remove`, without force: a refusal means uncommitted work.
+3. After a merge remove the worktree, as "Close" in [SKILL.md](SKILL.md) says.
 4. Offer the next stage in one line.

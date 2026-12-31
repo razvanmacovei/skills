@@ -73,7 +73,7 @@ Sections follow the questions of a reader. This is the order; the `copy` skill s
 - A figure tells one thing: before, the change, after. Never let two of them play in the same view.
 - One symbol per thing (`<symbol>` and `<use>`), so the parcel in the hero is the parcel in the receipt.
 - No line runs behind a word. A drawing gets a column or a band of its own: that also keeps contrast something you can measure.
-- On a phone the figure often begins below the fold. Start it when a quarter of the window is filled, or it plays unseen, or never.
+- On a phone the figure often begins below the fold. Start it when a third of it is in the window, or when it fills a third of the window. Otherwise it plays unseen, or never.
 - Names and addresses in a figure are invented and reserved for examples: `example.com`, `192.0.2.10`, "Order 1042". Never those of a customer.
 - A figure that repeats its text is `aria-hidden`. Any other is `role="img"` with a label that tells the story, not the shapes.
 

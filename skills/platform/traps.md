@@ -51,8 +51,6 @@ Write the checks and the expected results down before the work. A check that can
 
 | How it shows | Why | What to do |
 |---|---|---|
-| Green in four seconds. | No step ran, or the run took another commit. | Read the list of steps and the commit in the log. |
-| The new integration test is green, and was never executed. | The job runs a hand-kept list of names, or a build tag leaves the file out. | Search the log for the name of the test. |
 | Green on the pull request, red after the merge. | The gate is skipped on pull requests and runs only in the merge queue, and somebody merged past the queue. | Read the triggers of each required check. Merge through the queue. |
 | Format, lint and build are red, the tests are green. | All three download packages first, and the registry was down. | Search for the network error, run once more, leave the code alone. |
 | "Tests failed", and no test has failed. | The runner killed a silent container, hit the total time, or could not start it. | Count the failures by name. For long silent steps print a sign of life. |
@@ -82,7 +80,6 @@ Write the checks and the expected results down before the work. A check that can
 | After a reboot, machines on different hosts do not see each other. | The tunnel was set up by hand and never made permanent. | Put it into the system configuration, and reboot once as a test. |
 | Connected clients stay, new ones are refused. | The path changed at the proxy or firewall, and old connections survive until the next restart. | Always test with a new connection, from outside, on the real port. |
 | "Bad certificate" from every client after a rollout. | The new version serves a default certificate, or one without the name the clients use. | Stop at start when the configured one cannot be loaded. Look at the names in the served certificate. |
-| A client reports in, but calls to it fail. | The certificate of the other direction has expired. | Check both directions, and alert on each. |
 | `curl` works, the service says "unknown authority". | The private authority is on your machine, but not in the image or in the generated client configuration. | Put the authority where the client reads it, and test from inside the container. |
 | Name resolution fails for the whole cluster. | All DNS replicas are on the one node with a broken resolver. | Force them apart. Ask from each node. |
 | An address is free in the pool and in use on the network. | Something outside the pool took it. The allocator offers it again after every refusal. | Exclude what is really in use, and let a refused address rest. |

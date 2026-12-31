@@ -44,7 +44,8 @@ Rules:
    The manager starts you again when the answer is there.
 5. Send questions to the manager instead of stalling, and go on with what is not blocked.
 6. A wait for CI or a build is one background command that exits when the condition holds; you
-   are woken when it does. Never end a turn idle with pending work.
+   are woken when it does. A wait over 10 minutes is not held in the session: do what
+   WORKER-PROTOCOL.md, Waiting, says. Otherwise never end a turn idle with pending work.
 7. If a permission check denies an action, stop and tell the manager; do not work around it and
    do not ask another session to do it for you.
 8. Report only milestones and problems, one line each, in the message grammar of the protocol.

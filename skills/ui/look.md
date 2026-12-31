@@ -1,6 +1,6 @@
 # Look: the numbers
 
-Work from the large to the small: where things stand, what leads, how it reads, colour, the last pixels. The product's tokens win over the numbers below, which are starting values for a product that has none. `theme.css` carries them for shadcn/ui; "accent" on this page is its `--primary`.
+The product's tokens win over the numbers below, which are starting values for a product that has none. `theme.css` carries them for shadcn/ui; "accent" on this page is its `--primary`.
 
 ## Spacing
 

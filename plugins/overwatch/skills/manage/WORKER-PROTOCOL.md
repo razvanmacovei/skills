@@ -93,7 +93,7 @@ Every change can reach production: existing behaviour and data stay by default, 
 something that runs is opt-in, a migration destroys nothing. When that is not possible, QUESTION
 the manager before the pull request.
 
-Parking, when you cannot finish (a decision of the owner, a defect somewhere else, a denial, two
+Parking, when you cannot finish (a decision of the owner, a defect somewhere else, a denial, three
 failed attempts): journal with the blocker, the question and your recommendation, send PARKED,
 end the session.
 

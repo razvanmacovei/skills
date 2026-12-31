@@ -58,7 +58,7 @@ Done when the picks are in `brief.md`.
 ## 4. Music and voice
 
 Read [references/sound.md](references/sound.md). The track and the voice come before the timing, because the cuts
-fall on beats and on words. A voice is picked by ear: five takes of the real script on the page of `choose.mjs`, with your pick.
+fall on beats and on words. A voice is picked by ear: five takes of the real script, of the kind the owner likes, on the page of `choose.mjs`, with your pick.
 
 No track yet does not hold up a draft: leave `music` at null, set `framesPerBeat` to 30, and set `DRUMS` in `cues.py`.
 
@@ -81,8 +81,8 @@ Done when the owner said yes to a draft that they watched.
 
 ## 6. Final
 
-Let somebody who did not make it look before the long render: a fresh agent with the frames, `facts.md` and
-[references/checks.md](references/checks.md), who reports only what is broken or false. Repair, then
+Let somebody who did not make it look before the long render: a fresh agent that gets what
+[references/checks.md](references/checks.md) lists under "The other eyes", and reports only what is broken or false. Repair, then
 `node film.mjs final`, `check`, and `--4k` when a big screen or YouTube needs it. After that a wish for one scene is
 `--only <shot>`, for both sizes.
 

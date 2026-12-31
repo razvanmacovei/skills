@@ -36,7 +36,7 @@ A shape that works for 30 to 35 seconds:
 | 10% | the same at full size: everything changes |
 | 25% | two to four things it can do from then on, one scene each |
 | 10% | what else there is, one word per beat, the strongest last |
-| 5% | the end card: logo, name, one sentence, date or address |
+| 5%, at least 2.5 s | the end card: logo, name, one sentence, date or address |
 
 Under 15 seconds there is room for one thread only: name 2 s, the world today 2 s, the one thing on the screen 2.5 s, its result
 3 s, end card 2.5 s. An end card needs 2.5 s in a film of any length.
@@ -48,7 +48,7 @@ ad is put together piece by piece. A finished result that slides in explains not
 
 ## Words
 
-- At most four words per scene, and a full stop. Verbs and things: "Scan a receipt." beats "Seamless bookkeeping".
+- At most four words per headline, and a full stop. Verbs and things: "Scan a receipt." beats "Seamless bookkeeping".
 - One idea per scene. A second headline in the same scene answers the first: "The train is late." "Your seat waits."
 - The last word of a list stands alone and holds, otherwise the viewer waits for the next one.
 - Check each pair of words for a hidden error: "A and B" is wrong when B is a kind of A.

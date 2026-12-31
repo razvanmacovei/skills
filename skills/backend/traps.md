@@ -20,7 +20,6 @@ Each row cost somebody hours. Read the group you are working in. How shells, log
 | The service answers 200, the one in front of it 500. | A rare branch returns an array where the others return an object, and the typed client cannot decode it. | Read the whole handler, not only the diff. Decode every branch into the type of the client. |
 | `{"field": null}` changes nothing. | The decoder turns null into a nil pointer, which looks like an absent key. | Keep the raw value for fields that can be cleared, and test absent, null and value. |
 | A removed key is still there after a merge patch that no longer lists it. | In a JSON merge patch, absent means "no opinion". Only null deletes. | Send null for each removed key. Check that a patch with removals only is not skipped as empty. |
-| A flag is missing and nobody knows if it is false or unsupported. | "Omit when empty" drops false. | Send it always, or pin with a test what absence means in this version. |
 | A redaction reports success and the secret is in the output. | A parent on the path was a string, the walker returned "not found" with an error, and the loop skipped both cases alike. | Treat a type clash as failure and remove the parent. Take the "redacted" flag from what the function did. |
 
 ## SQL and migrations
@@ -63,7 +62,6 @@ Each row cost somebody hours. Read the group you are working in. How shells, log
 | A setting is changed and the read still shows the old value. | A shared cache with a fixed lifetime, not invalidated by the write. | Invalidate on write. In a check, wait longer than the lifetime before you believe a negative. |
 | 404 "not found" after several seconds, found on the next try. | The handler turns every error of the store, timeouts included, into 404. | 404 only for a confirmed absence. Look at the duration before you believe one. |
 | "No free addresses" while most are free. | The service that checks each candidate was down, so all of them failed the check. | A separate error for "could not check", and stop after a few failures in a row. |
-| One endpoint answers 503, and soon every endpoint fails. | The proxy is set to count 503 as a sick replica and takes all of them out, one after another. | 503 only when leaving the rotation is what you want. |
 | "Connected: true" for a host that is switched off. | The flag is set at connect and nobody clears it. | Judge by the age of the last heartbeat. |
 | Every part is healthy and the feature does not work. | The checks look at processes. The object that joins them is missing. | Check the capability: write and read something through it. |
 | The pool is "almost full" while idle. | The threshold is a fixed margin, `max - 5`, and the maximum is 5. | Test thresholds with the smallest real configuration. Alert on wait time. |
@@ -78,6 +76,5 @@ Each row cost somebody hours. Read the group you are working in. How shells, log
 | "Called cancel, or the state is cancelled" is always true. | The test itself wrote that state while arranging. | Read each branch of an "or" and ask if the test could have made it true. |
 | "Shows 0" passes although the page crashes on data. | Empty looks like not loaded yet. | Wait for something that exists only after the load. |
 | The removal works in the test and not in production. | The fake implements what the real client gets wrong. | Test the body the real client sends, or run against the real server. |
-| Code was broken on purpose and the test stayed green. | The replacement matched nothing, or the result did not compile and nobody saw it. | Diff the file and build it before you read the test result. |
 | The race never shows in tests. | The fake finishes a rollout in the instant it starts. | Let the fake pass through the states in between. |
 | The test passes locally and fails in the container. | The container runs as root, which ignores file permissions. | Skip that one assertion for root, and say so in the test. |
