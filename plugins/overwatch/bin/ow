@@ -38,15 +38,17 @@ case "$cmd" in
     if [ -e "$to" ] && ! grep -q 'written by: ow link' "$to"; then echo "$to exists and is not ours; left alone"; exit 1; fi
     cat > "$to" <<EOF
 #!/bin/bash
-# written by: ow link. Runs the ow of the installed overwatch plugin, whatever its version.
+# written by: ow link. Runs the ow of the installed overwatch plugin, whatever its version; of two, the one switched on.
 P=\$(python3 -I -c 'import json, os
-try:
-    plugins = json.load(open(os.path.expanduser("~/.claude/plugins/installed_plugins.json"))).get("plugins", {})
-except (OSError, ValueError):
-    plugins = {}
-for key, rows in plugins.items():
-    if key.split("@")[0] == "overwatch" and rows:
-        print(rows[0]["installPath"]); break')
+def read(name, key):
+    try:
+        return json.load(open(os.path.expanduser("~/.claude/" + name))).get(key) or {}
+    except (OSError, ValueError):
+        return {}
+on = read("settings.json", "enabledPlugins")
+found = [(not on.get(key), rows[0]["installPath"]) for key, rows in read("plugins/installed_plugins.json", "plugins").items()
+         if key.split("@")[0] == "overwatch" and rows]
+print(min(found, key=lambda f: f[0])[1] if found else "")')
 [ -x "\$P/bin/ow" ] || P="$ROOT"
 exec "\$P/bin/ow" "\$@"
 EOF

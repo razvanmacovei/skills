@@ -2,6 +2,10 @@
 
 What changes for somebody who uses the skills or the plugin. The numbers are the versions of the `overwatch` plugin, the newest first. A skill copied alone has no number: go by the date.
 
+## 1.2.5 (2026-12-31)
+
+- **`ow` in a terminal**: with two copies of the plugin installed it starts the one that is switched on. Run `ow link` once more to get it.
+
 ## 1.2.4 (2026-12-31)
 
 - **work**: reads the principles of a project before it builds, often in `docs/PRODUCT.md`, `docs/DESIGN.md` and `docs/SECURITY.md`.

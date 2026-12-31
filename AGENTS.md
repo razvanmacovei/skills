@@ -38,7 +38,7 @@ CHANGELOG.md                  what changed for the people who use this
 ```
 python3 check.py                                                    links, names, sizes, private things: a second
 cd plugins/overwatch
-python3 -m unittest discover -s tests -p 'test_*.py'                the hooks, and dream.sh
+python3 -m unittest discover -s tests -p 'test_*.py'                the hooks, dream.sh and ow link
 node --test tests/workflows.test.mjs                                the workflows, the examples in work/workflows.md too
 bash skills/manage/bin/run-tests.sh                                 the pool, about three minutes
 (cd console && python3 -W ignore -m unittest discover -s tests)     the console, about a minute
