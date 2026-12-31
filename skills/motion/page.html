@@ -1,0 +1,634 @@
+<!doctype html>
+<!--
+  A public page for an invented parcel service. No framework, no network request, one file.
+  The pieces that the motion skill names with a number are used once here. The pieces are numbered: find [1] to [11] in the style and
+  in the script at the end, take both halves, and leave the rest.
+  The company, its prices and its times are made up. Replace them, never publish them.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tidepost: same-day parcels for city shops</title>
+<meta name="description" content="Tidepost collects parcels from small city shops by four and brings them to the door by eight.">
+<link rel="icon" href="data:,">
+<script>
+/* [1] The switch, before the first paint. A state that hides something exists only under one of these attributes:
+   data-enters     figures may wait for their one entrance              (gone for good when the visitor presses pause)
+   data-moves      loops may run                                        (absent while paused)
+   data-pin        the pinned scene may stand still                     (stays when paused: it follows the hand)
+   No script: neither is set, so the page is finished from the start. Main script lost or broken: both go away as
+   soon as the page has loaded, or after four seconds when something keeps it loading. */
+(function (page) {
+  var paused = false
+  try { paused = localStorage.getItem('motion') === 'off' } catch (e) {}
+  page.toggleAttribute('data-enters', !paused)
+  page.toggleAttribute('data-moves', !paused)
+  page.toggleAttribute('data-pin', true)
+  function check() {
+    if (page.hasAttribute('data-ready')) return
+    page.removeAttribute('data-enters')
+    page.removeAttribute('data-moves')
+    page.removeAttribute('data-pin')
+  }
+  addEventListener('load', check)
+  setTimeout(check, 4000)
+})(document.documentElement)
+</script>
+<style>
+/* Tokens: one set of roles, both themes. light-dark() follows color-scheme, so a theme switch is one attribute. */
+:root {
+  color-scheme: light dark;
+  --paper: light-dark(#f2f6f4, #0e1916);
+  --sheet: light-dark(#ffffff, #16251f);
+  --block: light-dark(#dfe8e3, #22362f);
+  --hair: light-dark(#cbd6d0, #2f453c);
+  --edge: light-dark(#74867e, #71897f);
+  --ink: light-dark(#12211b, #edf4f0);
+  --ink-2: light-dark(#4b5d55, #a6b8b0);
+  --route: light-dark(#0b745a, #6ed2b3);
+  --kraft: light-dark(#b57a39, #d79f60);
+  --tape: #ffc933; --tape-over: #ffd968; --on-tape: #12211b;
+  --settle: cubic-bezier(.22, .9, .3, 1);    /* arrives or answers: fast, then it slows down */
+  --arrive: cubic-bezier(.14, .95, .26, 1);  /* one large thing that arrives */
+  --cross: cubic-bezier(.72, 0, .2, 1);      /* moves from one place on the screen to another */
+  --head: 4rem;
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+@media print { :root, :root[data-theme] { color-scheme: light; } }   /* also when the visitor chose dark */
+
+/* [2] A figure arrives, once. The rule names the hidden state; the finished state is the plain style of the figure. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  [data-enters] [data-arrive]:not([data-seen]) { opacity: 0; translate: 0 1.75rem; }
+  [data-enters] [data-arrive][data-seen] { transition: opacity .9s var(--arrive), translate .9s var(--arrive); }
+}
+
+/* [3] A figure shows a change, once. Keyframes that have a beginning and no end run into the resting style.
+   Line and parcel share the same percentages and the same curves per leg, so the parcel stays at the tip of the line.
+   The first curve ends and the last one begins at the speed of the straight leg: the corners are not felt. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  [data-enters] [data-play]:not([data-seen]) .way { stroke-dashoffset: 660; }
+  [data-enters] [data-play]:not([data-seen]) .rider { translate: -540px 120px; }
+  [data-enters] [data-play]:not([data-seen]) .lit { opacity: 0; }
+  [data-enters] [data-play][data-seen] .way { animation: way 2.6s .3s backwards; }
+  [data-enters] [data-play][data-seen] .rider { animation: rider 2.6s .3s backwards; }
+  [data-enters] [data-play][data-seen] .lit { transition: opacity .4s 2.7s ease-out; }
+}
+@keyframes way {
+  0% { stroke-dashoffset: 660; animation-timing-function: cubic-bezier(.4, 0, .75, .75); }
+  41% { stroke-dashoffset: 390; animation-timing-function: linear; }
+  59% { stroke-dashoffset: 270; animation-timing-function: cubic-bezier(.25, .25, .6, 1); }
+}
+@keyframes rider {
+  0% { translate: -540px 120px; animation-timing-function: cubic-bezier(.4, 0, .75, .75); }
+  41% { translate: -270px 120px; animation-timing-function: linear; }
+  59% { translate: -270px 0; animation-timing-function: cubic-bezier(.25, .25, .6, 1); }
+}
+
+/* [4] A loop: ten seconds, half of them at rest. It begins and ends on the resting picture, so nothing jumps when it
+   starts, when it repeats, or when the visitor pauses and plays again. .round is as wide as its track: percentages
+   of itself are percentages of the way, at every width. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  [data-moves] [data-loop] .round { animation: round 10s var(--cross) infinite; }
+  [data-moves] [data-loop] .there { animation: there 10s linear infinite; }
+  [data-moves] [data-loop] .coming { animation: coming 10s linear infinite; }
+  [data-away] * { animation-play-state: paused !important; }
+}
+@keyframes round {
+  0%, 16% { translate: 0; opacity: 1; }
+  19% { translate: 0; opacity: 0; }
+  19.1% { translate: -100% 0; opacity: 0; }
+  22%, 25% { translate: -100% 0; opacity: 1; }
+  34%, 39% { translate: -66.66% 0; }
+  48%, 53% { translate: -33.33% 0; }
+  64%, 100% { translate: 0; opacity: 1; }
+}
+@keyframes there { 0%, 16% { opacity: 1; } 19%, 63% { opacity: 0; } 66%, 100% { opacity: 1; } }
+@keyframes coming { 0%, 19% { opacity: 0; } 22%, 60% { opacity: 1; } 63%, 100% { opacity: 0; } }
+
+/* [5] The scroll position drives these animations, no script involved. The timeline stands after the shorthand, which would
+   reset it. The duration is ignored, but some browsers want one. Without support the parts are simply there. */
+@property --from-left { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --from-right { syntax: '<length>'; inherits: false; initial-value: 0px; }
+.progress { display: none; height: 3px; background: var(--route); transform-origin: 0 0; position: fixed; z-index: 3; inset: 0 0 auto; }
+@supports (animation-timeline: scroll()) {
+  @media screen and (prefers-reduced-motion: no-preference) {
+    .progress { display: block; animation: progress 1ms linear both; animation-timeline: scroll(root); }
+  }
+  .strip {
+    mask: linear-gradient(90deg, #0000, #000 var(--from-left), #000 calc(100% - var(--from-right)), #0000);
+    animation: edges 1ms linear both; animation-timeline: scroll(self inline);
+  }
+}
+@keyframes progress { from { scale: 0 1; } to { scale: 1 1; } }
+@keyframes edges {
+  0% { --from-left: 0px; --from-right: 3rem; }
+  12%, 88% { --from-left: 3rem; --from-right: 3rem; }
+  100% { --from-left: 0px; --from-right: 0px; }
+}
+
+/* [6] A pinned scene in three steps. Only in a window that is wide and high enough, with motion allowed and with a
+   script: everywhere else the steps stand under each other beside the finished drawing. The van and what it carries
+   are transitions, not keyframes: whoever scrolls back halfway turns them round where they are. */
+@media screen and (min-width: 56em) and (min-height: 44em) and (prefers-reduced-motion: no-preference) {
+  [data-pin] .story { height: 240svh; padding-block: 0; }
+  [data-pin] .story__view { height: calc(100svh - var(--head)); align-content: center; top: var(--head); position: sticky; }
+  [data-pin] .story li { color: var(--ink-2); transition: color .3s ease; }
+  [data-pin] .story li::before { scale: 1 0; transition: scale .5s var(--settle); }
+  [data-pin] .story[data-step="1"] li:nth-child(1),
+  [data-pin] .story[data-step="2"] li:nth-child(2),
+  [data-pin] .story[data-step="3"] li:nth-child(3) { color: var(--ink); &::before { scale: 1; } }
+  [data-pin] .van { transition: translate .7s var(--cross); }
+  [data-pin] .van .parcel { transition: translate .4s var(--cross); }
+  [data-pin] .story .lit { transition: opacity .3s ease; }
+  [data-pin] .story:not([data-step="3"]) .lit { opacity: 0; }
+  [data-pin] .story[data-step="1"] .van { translate: -240px 0; }
+  [data-pin] .story[data-step="1"] .van .parcel { translate: -265px -40px; transition-delay: .6s; }
+  [data-pin] .story[data-step="2"] .van { translate: -120px 0; transition-delay: .25s; }
+  [data-pin] .story[data-step="2"] .van .parcel { translate: -193px -25px; }
+  [data-pin] .story[data-step="3"] .van .parcel { transition-delay: .6s; }
+}
+
+/* [7] Press and hover. Every press answers, also under a finger. Hover is for a pointer that can hover. */
+.button, .quiet {
+  display: inline-grid; place-items: center; min-height: 2.75rem; padding: .5rem 1.25rem; cursor: pointer;
+  font: inherit; text-decoration: none; font-weight: 600; border-radius: .5rem; border: 1px solid transparent;
+  transition: scale .12s var(--settle), background-color .16s ease;
+}
+.button { background: var(--tape); color: var(--on-tape); }
+.quiet { background: transparent; color: var(--ink); border-color: var(--edge); font-size: .875rem; }
+.button:active, .quiet:active { scale: .97; }
+.more { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--ink); text-underline-offset: .25em; }
+.more i { margin-inline-start: .4em; font-style: normal; transition: translate .16s var(--settle); }
+@media (hover: hover) and (pointer: fine) {
+  .more:hover i { translate: .25em 0; }
+  .quiet:hover { background: var(--block); }
+  .button:hover { background: var(--tape-over); }
+}
+
+/* [8] From one page to another: a cross-fade under a header that keeps its place. Needs these rules on both pages and
+   one origin (scheme, host, port). Browsers without support load the next page normally. */
+@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }
+.top { view-transition-name: top; }
+@keyframes page-in { from { opacity: 0; } }
+@keyframes page-out { to { opacity: 0; } }
+::view-transition-new(root) { animation: page-in .3s var(--settle) both; }
+::view-transition-old(root) { animation: page-out .12s ease-out both; }
+
+/* The page itself */
+*, ::before, ::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body, h1, h2, p, ol, ul, fieldset, figure { margin: 0; padding: 0; border: 0; }
+body { background: var(--paper); color: var(--ink); font: 400 1.0625rem/1.6 system-ui, sans-serif; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; border-radius: .25rem; }
+/* Targets of links and of the Tab key stay clear of the sticky header. Set on the targets: scroll-padding on html can
+   shift the page when a link in the header is focused. */
+main :is(a, summary, input, button, [id], [tabindex]) { scroll-margin-top: calc(var(--head) + 1rem); }
+.top, section, footer { padding-inline: max(1.25rem, 50% - 37.5rem); }
+.top { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 1.5rem; height: var(--head); background: var(--paper); border-bottom: 1px solid var(--hair); }
+.top strong { margin-inline-end: auto; font-size: 1.125rem; letter-spacing: -.01em; }
+.top a { display: inline-flex; align-items: center; min-height: 2.75rem; color: inherit; }
+.top .quiet { min-width: 8.5rem; }
+.top .button { min-height: 2.5rem; padding-block: 0; font-size: 1rem; color: var(--on-tape); }
+/* On a phone the links move into a menu. A popover opens, closes with Escape and needs no script. */
+.menu { inset: var(--head) 0 auto auto; margin: .5rem 1.25rem; padding: .5rem 1.25rem; color: inherit; border: 1px solid var(--hair); border-radius: .75rem; background: var(--sheet); }
+.menu a { display: flex; align-items: center; min-height: 2.75rem; color: inherit; }
+@media (max-width: 700px) { .top > a { display: none; } .top { gap: .75rem; } .top .quiet { min-width: 0; } }
+@media (min-width: 700.1px) { .top .open, .menu { display: none; } }
+section { padding-block: clamp(4rem, min(9vw, 14svh), 7.5rem); }
+h1, h2 { font-weight: 650; text-wrap: balance; line-height: 1.08; letter-spacing: -.03em; }
+h1 { font-size: clamp(2.5rem, 1.6rem + 3.6vw, 4.5rem); }
+h2 { max-width: 22ch; font-size: clamp(1.75rem, 1.4rem + 1.5vw, 2.75rem); }
+:is(h1, h2) span { color: var(--ink-2); }
+section p { max-width: 48ch; margin-top: 1.25rem; color: var(--ink-2); text-wrap: pretty; }
+section p strong { color: var(--ink); }
+.act { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.5rem; margin-top: 2rem; }
+.note { font-size: .9375rem; }
+svg { display: block; width: 100%; height: auto; overflow: visible; }
+.sheet { background: var(--sheet); border: 1px solid var(--hair); border-radius: .75rem; }
+
+.hero { display: grid; align-items: center; min-height: min(80svh, 46rem); padding-block: clamp(2rem, 7svh, 5rem); }
+.hero canvas { display: block; width: 100%; height: 12rem; color: var(--route); accent-color: var(--kraft); }   /* on a phone low, under the words */
+@media screen and (min-width: 56em) {
+  .hero, .pair { display: grid; grid-template-columns: repeat(2, 1fr); align-items: center; gap: clamp(2rem, 6vw, 4.75rem); }
+  /* The drawing has a column of its own: no line runs behind a word */
+  .hero canvas { height: 30rem; max-height: 62svh; }
+  .pair > .sheet.first { order: -1; }   /* the words stand first in the code, so also on a phone */
+}
+.pair > :is(.sheet, .choice) { margin-top: 2.5rem; }
+@media (min-width: 56em) { .pair > :is(.sheet, .map, div) { margin-top: 0; } .pair.wide { grid-template-columns: 2fr 3fr; } }
+
+.map { margin-top: 2.5rem; }
+.map .block { fill: var(--block); }
+.way { fill: none; stroke: var(--route); stroke-width: 7; stroke-linejoin: round; stroke-dasharray: 660; }
+.box { fill: var(--kraft); }
+.tag { fill: #fff; }   /* paper is white at night too */
+.lit { fill: var(--tape); }
+.line { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+.wall { fill: var(--sheet); stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; }
+.map figcaption { display: flex; justify-content: space-between; gap: 1rem; margin-top: 1rem; font-variant-numeric: tabular-nums; }
+.map figcaption span { color: var(--ink-2); }
+
+.story { position: relative; }
+.story__view { display: grid; gap: 2.5rem; }
+.story ol { display: grid; gap: 1.5rem; list-style: none; }
+.story li { position: relative; padding-inline-start: 1.5rem; max-width: 40ch; }
+.story li::before { content: ''; position: absolute; inset: .3em auto .3em 0; border-inline-start: 4px solid var(--route); border-radius: 2px; transform-origin: 0 0; }
+.story li b { display: block; }
+@media (min-width: 56em) { .story__view { align-items: center; grid-template-columns: 2fr 3fr; } .story h2 { grid-column: 1 / -1; } }
+.story__mark { position: absolute; width: 1px; height: 1px; pointer-events: none; }
+
+/* Every measure of the card is in em, so its size is set in one place: the font size */
+.card { padding: 1.5em; font-size: clamp(.9375rem, .8rem + .5vw, 1.125rem); }
+.card__state { display: grid; margin: .25em 0 2em; font-size: 1.5em; font-weight: 650; letter-spacing: -.02em; }
+.card__state > * { grid-area: 1 / 1; }
+.coming { opacity: 0; }
+.track { position: relative; height: 1.5em; margin-inline: .75em; }
+.track::before { content: ''; position: absolute; inset: 50% 0 auto; border-top: 3px solid var(--hair); translate: 0 -50%; }
+.track b { position: absolute; top: 50%; width: .75em; height: .75em; translate: -50% -50%; border-radius: 50%; background: var(--sheet); border: 3px solid var(--edge); }
+.round { position: absolute; inset: 0; }
+.round svg { position: absolute; right: -.875em; top: -.125em; width: 1.75em; height: 1.75em; }
+.track + small { display: flex; justify-content: space-between; margin-top: .75em; color: var(--ink-2); }
+
+.slip { display: grid; gap: 1rem; max-width: 26rem; padding: 1.5rem; }
+.slip dl { display: grid; grid-template-columns: auto 1fr; gap: .25rem 1.5rem; margin: 0; font-variant-numeric: tabular-nums; }
+.slip dt { color: var(--ink-2); }
+.slip dd { margin: 0; text-align: end; }
+.slip svg { border-radius: .5rem; background: var(--block); overflow: hidden; }
+
+/* [9] The thumb under three radio buttons. The buttons are the control, this is their picture: without a script it
+   stands where :checked says. The script only writes translate while a hand or a spring moves it. */
+.choice { max-width: 34rem; }
+.choice legend { margin-bottom: .75rem; font-weight: 600; }
+.choice__row { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); padding: 4px; border-radius: .75rem; background: var(--block); touch-action: pan-y; -webkit-user-select: none; user-select: none; }
+.choice__thumb { position: absolute; inset: 4px auto 4px 4px; width: calc((100% - 8px) / 3); border-radius: .5rem; background: var(--sheet); border: 1px solid var(--edge); }
+.choice__row:has(label:nth-of-type(2) :checked) .choice__thumb { translate: 100% 0; }
+.choice__row:has(label:nth-of-type(3) :checked) .choice__thumb { translate: 200% 0; }
+.choice label { position: relative; display: grid; place-items: center; min-height: 3.25rem; padding: .25rem .5rem; text-align: center; font-size: .9375rem; line-height: 1.25; border-radius: .5rem; cursor: pointer; }
+.choice input { position: absolute; opacity: 0; pointer-events: none; }
+.choice label:has(:focus-visible) { outline: 3px solid var(--ink); outline-offset: 2px; }
+.choice output { display: block; min-height: 3.2em; margin-top: 1rem; color: var(--ink-2); }
+
+.strip { display: flex; gap: 1rem; margin-top: 2.5rem; padding: 0; overflow-x: auto; list-style: none; scrollbar-width: thin; scrollbar-color: var(--edge) transparent; padding-bottom: 1rem; }
+.strip li { flex: none; width: 11rem; padding: 1rem 1.25rem; }
+.strip small { display: block; color: var(--ink-2); }
+
+.asked { align-self: start; margin-top: 2.5rem; border-bottom: 1px solid var(--hair); }
+details { border-top: 1px solid var(--hair); }
+summary { min-height: 3.5rem; padding-block: 1rem; font-weight: 600; cursor: pointer; }
+details p { margin: 0 0 1.25rem; }
+footer { padding-block: 2rem; border-top: 1px solid var(--hair); color: var(--ink-2); font-size: .9375rem; }
+/* On paper: no backgrounds (so lines are borders), nothing to press, nothing cut off, every answer open */
+@media print {
+  .top { position: static; }
+  .top .quiet { display: none; }
+  .hero { min-height: 0; }
+  .button { border-color: currentColor; }
+  .strip { flex-wrap: wrap; mask: none; }
+  section { padding-block: 1.5rem; break-inside: avoid; }
+  details::details-content { content-visibility: visible; block-size: auto; }
+}
+@media (prefers-reduced-motion: reduce) { .pause { display: none; } }
+</style>
+</head>
+<body>
+<!-- One drawing of a parcel for the whole page: 28 units wide, its foot on y = 28 -->
+<svg width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true"><symbol id="parcel" viewBox="0 0 28 28"><rect class="box" width="28" height="28" rx="4"/><rect class="tag" x="6" y="6" width="16" height="9" rx="1.5"/></symbol></svg>
+
+<div aria-hidden="true" class="progress"></div>
+<header class="top">
+  <strong>Tidepost</strong>
+  <a href="#way">How it works</a>
+  <a href="#price">Price</a>
+  <button class="quiet pause" type="button" hidden>Pause motion</button>
+  <a class="button" href="?page=send">Send your first parcel</a>
+  <button class="quiet open" type="button" popovertarget="menu">Menu</button>
+</header>
+<nav class="menu" id="menu" popover aria-label="Pages"><a href="#way">How it works</a><a href="#price">Price</a><a href="?page=send">Send your first parcel</a></nav>
+
+<main>
+<section class="hero">
+  <div>
+    <h1>Same-day parcels for city shops. <span>Packed by four, at the door by eight.</span></h1>
+    <p>We collect from your counter and deliver the same evening. You pay per parcel, and only for the ones that arrive.</p>
+    <div class="act"><a class="button" href="?page=send">Send your first parcel</a><a class="more" href="#way">Follow one on its way<i aria-hidden="true">&rarr;</i></a></div>
+  </div>
+  <!-- Because the reader sees parcels leave one depot for many doors. -->
+  <canvas data-routes aria-hidden="true"></canvas>
+</section>
+
+<section class="pair wide" id="way">
+  <div>
+    <h2>One van, one evening. <span>No night in a warehouse.</span></h2>
+    <p>A parcel usually sleeps two nights in sorting halls outside the city. Ours never leaves it.</p>
+  </div>
+  <!-- Because the reader sees what we sell: the way from the depot to the door. -->
+  <figure class="map" data-play>
+    <svg viewBox="28 28 694 334" role="img" aria-label="A map: the parcel drives from the depot through three streets to the door">
+      <g class="block"><path d="M30 30h150v90H30zM210 30h150v90H210zM390 30h150v90H390zM570 30h150v90H570zM30 150h150v90H30zM210 150h150v90H210zM390 150h150v90H390zM570 150h150v90H570zM30 270h150v90H30zM210 270h150v90H210zM390 270h150v90H390zM570 270h150v90H570z"/></g>
+      <path class="wall" d="M30 270h150v90H30zM570 30h150v90H570z"/>
+      <path class="lit" d="M625 82h40v38h-40z"/>
+      <path class="line" d="M85 270v38h40v-38M625 120V82h40v38"/>
+      <path class="way" d="M105 255H375V135H645"/>
+      <g class="rider"><use href="#parcel" x="625" y="115" width="40" height="40"/></g>
+    </svg>
+    <figcaption><div><strong>16:00</strong> <span>depot</span></div><div><strong>18:40</strong> <span>door</span></div></figcaption>
+  </figure>
+</section>
+
+<section class="story" data-story data-step="1">
+  <div class="story__view">
+    <h2>Three things happen. <span>You do the first.</span></h2>
+    <ol>
+      <li><b>You put a label on it.</b> Print it at your till, or let us write it at the depot counter.</li>
+      <li><b>We load it the same afternoon.</b> The last van leaves at five, with every parcel handed in by four.</li>
+      <li><b>We hand it over.</b> The driver rings, waits, and takes a photo of where it was left.</li>
+    </ol>
+    <svg viewBox="0 130 800 230" role="img" aria-label="The parcel goes from the depot counter into the van and from the van to the door">
+      <path class="line" d="M8 340H792"/>
+      <path class="wall" d="M20 340V190l75-34 75 34v150z"/><path class="line" d="M52 340v-96h86v96M52 268h86M52 292h86M52 316h86"/>
+      <path class="wall" d="M186 300h48v40h-48z"/>
+      <path class="wall" d="M640 340V210l70-58 70 58v130zM690 340v-84h50v84z"/><path class="lit" d="M691.500 257.500h47v81h-47z"/>
+      <g class="van">
+        <path class="wall" d="M480 255h85v20h28l20 26v27H480z"/><path class="line" d="M565 275v53M575 285h14l12 16h-26z"/>
+        <path fill="var(--block)" d="M490 265h64v50h-64z"/>
+        <circle class="wall" cx="505" cy="328" r="12"/><circle class="wall" cx="588" cy="328" r="12"/>
+        <!-- resting place of the parcel: in the doorway. The scene moves it back into the van and to the counter -->
+        <g class="parcel"><use href="#parcel" x="701" y="312" width="28" height="28"/></g>
+      </g>
+    </svg>
+  </div>
+</section>
+
+<section class="pair">
+  <div>
+    <h2>Nobody writes to ask where it is. <span>They can see it.</span></h2>
+    <p>Your customer gets one link by text message. It shows the stops before theirs and the time we expect to ring.</p>
+  </div>
+  <!-- Because the reader sees a delivery the way their customer does. -->
+  <div class="sheet card first" data-loop role="img" aria-label="The page your customer sees: the parcel passes two stops and is at the door at 18:40">
+    <small>Order 1042</small>
+    <div class="card__state"><span class="there">At the door, 18:40</span><span class="coming">On its way</span></div>
+    <div class="track"><b style="left:0"></b><b style="left:33.33%"></b><b style="left:66.66%"></b><b style="left:100%"></b><div class="round"><svg><use href="#parcel" width="100%" height="100%"/></svg></div></div>
+    <small><span>Depot</span><span>Door</span></small>
+  </div>
+</section>
+
+<section class="pair">
+  <div>
+    <h2>You see how it ended. <span>Every time.</span></h2>
+    <p>A photo and a time for each parcel, kept for a year. When a customer says it never came, you have the answer.</p>
+  </div>
+  <!-- Because the reader sees that the slip comes after the delivery. The heading beside it was already there. -->
+  <div class="sheet slip" data-arrive>
+    <svg viewBox="0 0 320 150" role="img" aria-label="Photo of a parcel in front of a door"><path class="lit" d="M130 25h70v110h-70z"/><path class="line" d="M0 135h320M130 135V25h70v110M186 82v8"/><use href="#parcel" x="92" y="89" width="46" height="46"/></svg>
+    <dl><dt>Order</dt><dd>1042</dd><dt>Handed over</dt><dd>18:40</dd><dt>To</dt><dd>the door, photo taken</dd></dl>
+  </div>
+</section>
+
+<section class="pair">
+  <div>
+    <h2>Nobody home? <span>Your customer decides.</span></h2>
+    <p>They choose on the same page, until the van turns into their street. Try it: press a choice, or push the marker across.</p>
+  </div>
+  <fieldset class="choice" data-choice>
+    <legend>When nobody opens</legend>
+    <div class="choice__row">
+      <span class="choice__thumb" aria-hidden="true"></span>
+      <label><input type="radio" name="away" value="We leave it at the door and send a photo of the place." checked>At the door</label>
+      <label><input type="radio" name="away" value="We ring next door and send the name on the bell.">With a neighbour</label>
+      <label><input type="radio" name="away" value="We bring it again the next evening, at no cost to you.">Tomorrow</label>
+    </div>
+    <output>We leave it at the door and send a photo of the place.</output>
+  </fieldset>
+</section>
+
+<section>
+  <h2>Eight districts, every weekday.</h2>
+  <p>Outside them we say no, and we say it before you pack.</p>
+  <ul class="strip" tabindex="0" aria-label="Districts and the last collection">
+    <li class="sheet"><strong>Harbour</strong><small>collected until 16:00</small></li><li class="sheet"><strong>Old Town</strong><small>collected until 16:00</small></li>
+    <li class="sheet"><strong>Mills</strong><small>collected until 15:30</small></li><li class="sheet"><strong>Station</strong><small>collected until 16:00</small></li>
+    <li class="sheet"><strong>Gardens</strong><small>collected until 15:30</small></li><li class="sheet"><strong>University</strong><small>collected until 16:00</small></li>
+    <li class="sheet"><strong>North Bridge</strong><small>collected until 15:00</small></li><li class="sheet"><strong>Quarry</strong><small>collected until 15:00</small></li>
+  </ul>
+</section>
+
+<section class="pair" id="price">
+  <div>
+    <h2>6 euros a parcel. <span>Nothing when it is late.</span></h2>
+    <p>Up to ten kilos, inside the city. Tax, label and photo are included.</p>
+    <div class="act"><a class="button" href="?page=send">Send your first parcel</a></div>
+    <p class="note">Takes about three minutes. You pay after the first delivery.</p>
+  </div>
+  <div class="asked">
+    <details><summary>Do I have to sign for a number of parcels?</summary><p>No. Send one this month and forty the next. There is no contract and no minimum.</p></details>
+    <details><summary>What if it breaks on the way?</summary><p>We pay what your customer paid, up to 200 euros. Send us the photo of the damage within three days.</p></details>
+    <details><summary>How do I stop?</summary><p>You stop handing us parcels. Your account closes itself after a year without one.</p></details>
+  </div>
+</section>
+</main>
+<footer>Tidepost is an invented company. This page shows how a page can move.</footer>
+
+<script>
+const still = matchMedia('(prefers-reduced-motion: reduce)')   // asked each time: the setting can change while we run
+const page = document.documentElement
+const forAll = (what, use) => document.querySelectorAll(what).forEach(use)
+
+/* [2] [3] [4] One observer for everything that arrives, plays or repeats. A figure counts as seen when a third of it
+   is in the window, or when it fills a third of a window that is lower than the figure. */
+const watch = new IntersectionObserver((entries) => {
+  for (const { target, isIntersecting, intersectionRatio, intersectionRect } of entries) {
+    target.toggleAttribute('data-away', !isIntersecting)
+    if (intersectionRatio >= .34 || intersectionRect.height > innerHeight / 3) target.setAttribute('data-seen', '')
+    if (target.hasAttribute('data-seen') && !target.hasAttribute('data-loop')) watch.unobserve(target)
+  }
+}, { threshold: [0, .1, .2, .34] })
+forAll('[data-arrive], [data-play], [data-loop]', (el) => watch.observe(el))
+
+/* [6] The scene has no scroll handler. Two invisible marks stand in the section, and the number of marks that lie above
+   the middle of the window names the step. The observed area reaches far above the window: a reader who jumps past
+   the scene with a link or the End key finds it finished on the way back. Marks at 40 and 60 percent give each step
+   the same way to scroll in a section of 240svh. */
+forAll('[data-story]', (scene) => {
+  const above = new Set()
+  const line = new IntersectionObserver((entries) => {
+    for (const { target, isIntersecting } of entries) above[isIntersecting ? 'add' : 'delete'](target)
+    scene.dataset.step = above.size + 1
+  }, { rootMargin: '999999px 0px -50% 0px' })
+  for (const top of ['40%', '60%']) {
+    const mark = scene.appendChild(document.createElement('div'))
+    mark.className = 'story__mark'
+    mark.style.top = top
+    line.observe(mark)
+  }
+})
+
+/* [9] A thumb that can be pushed, thrown and caught. While a finger is down the thumb IS the finger. When it lifts, a
+   spring takes over with the speed of the hand, so a second press or a new grip in mid-flight never jumps.
+   Unit: one place = the width of the thumb. A spring of about .4 s with a small overshoot. */
+forAll('[data-choice]', (field) => {
+  const row = field.querySelector('.choice__row'), thumb = field.querySelector('.choice__thumb')
+  const inputs = [...field.querySelectorAll('input')], end = inputs.length - 1
+  let at = inputs.findIndex((i) => i.checked), goal = at, speed = 0, frame = 0, last = 0
+  let grip = null, dragged = false, byKey = false
+  const place = (x) => (x - row.getBoundingClientRect().left) / row.clientWidth * inputs.length - .5
+  const stop = () => { cancelAnimationFrame(frame); frame = 0 }
+  const render = () => { thumb.style.translate = at * 100 + '% 0' }
+  const fly = (now) => {
+    const dt = Math.min(.03, (now - last) / 1000)
+    last = now
+    speed += ((goal - at) * 246 - speed * 26) * dt
+    at += speed * dt
+    if (Math.abs(goal - at) < .002 && Math.abs(speed) < .02) { at = goal; speed = 0; frame = 0; thumb.style.translate = ''; return }
+    render()
+    frame = requestAnimationFrame(fly)
+  }
+  const send = (to) => {
+    goal = to
+    stop()
+    if (still.matches || byKey) { at = to; speed = 0; thumb.style.translate = ''; return }   // a key press is not a push
+    render()
+    last = performance.now()
+    frame = requestAnimationFrame(fly)
+  }
+  const choose = (to) => {
+    inputs[to].focus({ preventScroll: true })                 // the arrow keys go on from where the hand let go
+    if (!inputs[to].checked) { inputs[to].checked = true; inputs[to].dispatchEvent(new Event('change', { bubbles: true })) } else send(to)
+  }
+  field.addEventListener('change', () => {
+    const to = inputs.findIndex((i) => i.checked)
+    field.querySelector('output').value = inputs[to].value
+    send(to)
+  })
+  field.addEventListener('keydown', () => { byKey = true }, true)
+  row.addEventListener('pointerdown', (e) => {
+    byKey = false
+    dragged = false
+    if (!e.isPrimary || e.button || Math.abs(place(e.clientX) - at) > .5) return   // another place: a plain press
+    stop()
+    grip = { id: e.pointerId, x: e.clientX, off: place(e.clientX) - at, time: e.timeStamp }
+    speed = 0
+  })
+  row.addEventListener('pointermove', (e) => {
+    if (!grip || e.pointerId !== grip.id) return
+    if (!dragged) {
+      if (Math.abs(e.clientX - grip.x) < 5) return
+      dragged = true
+      row.setPointerCapture(e.pointerId)
+    }
+    const want = place(e.clientX) - grip.off, inside = Math.min(end, Math.max(0, want)), was = at
+    at = inside + (want - inside) * .25                       // past the end it gives way, but only a quarter
+    speed = (at - was) / Math.max(.004, (e.timeStamp - grip.time) / 1000)
+    grip.time = e.timeStamp
+    render()
+  })
+  const drop = (e) => {
+    if (!grip || e.pointerId !== grip.id) return
+    if (e.timeStamp - grip.time > 80) speed = 0               // it was held still: no throw
+    grip = null
+    choose(dragged ? Math.min(end, Math.max(0, Math.round(at + speed * .12))) : goal)
+  }
+  row.addEventListener('pointerup', drop)
+  row.addEventListener('pointercancel', drop)
+  row.addEventListener('click', (e) => { if (dragged) { e.preventDefault(); dragged = false } }, true)
+})
+
+/* [10] A living drawing: routes from one depot to many doors. The lines sway around a home position, bend when a mouse
+   crosses them and swing back, and four parcels are under way. The colours come from the style, resolved: a custom
+   property with light-dark() would come back as text. */
+forAll('[data-routes]', (canvas) => {
+  const pen = canvas.getContext('2d')
+  const lines = Array.from({ length: 21 }, (_, i) => ({ i, off: 0, speed: 0 }))
+  let w = 0, h = 0, clock = 9, last = 0, frame = 0, visible = false, route, kraft
+  const spot = (line, t) => {                                 // a point on the curve, t from 0 (depot) to 1 (door)
+    const u = 1 - t, y0 = h / 2, y1 = (line.i + .5) / lines.length * h
+    const bend = line.off + Math.sin(clock * .5 + line.i * .7) * 5
+    return [
+      14 * u * u * u + 3 * u * u * t * w * .5 + 3 * u * t * t * w * .5 + t * t * t * (w - 14),
+      y0 * u * u * u + 3 * u * u * t * (y0 + bend) + 3 * u * t * t * (y1 + bend) + t * t * t * y1,
+    ]
+  }
+  const render = () => {
+    pen.clearRect(0, 0, w, h)
+    pen.lineWidth = 1.25
+    for (const line of lines) {
+      const chosen = line.i % 5 === 2
+      pen.strokeStyle = pen.fillStyle = route
+      pen.globalAlpha = chosen ? .9 : .28
+      pen.beginPath()
+      for (let t = 0; t <= 1.001; t += .04) pen.lineTo(...spot(line, t))
+      pen.stroke()
+      const [x, y] = spot(line, 1)
+      pen.fillRect(x - 1, y - 4, 4, 8)
+      if (!chosen) continue
+      const t = (clock / 18 + line.i * .137) % 1, [px, py] = spot(line, t)
+      pen.globalAlpha = Math.min(1, t * 8, (1 - t) * 12)      // it leaves the depot and is taken in at the door
+      pen.fillStyle = kraft
+      pen.fillRect(px - 6, py - 6, 12, 12)
+    }
+    pen.globalAlpha = 1
+    pen.fillStyle = route
+    pen.fillRect(2, h / 2 - 12, 14, 24)
+  }
+  const tick = (now) => {
+    const dt = Math.min(.033, (now - last) / 1000), plays = page.hasAttribute('data-moves') && !still.matches
+    last = now
+    if (plays) clock += dt
+    let swings = false
+    for (const line of lines) {
+      line.speed += (-120 * line.off - 7 * line.speed) * dt
+      line.off += line.speed * dt
+      if (Math.abs(line.off) + Math.abs(line.speed) > .05) swings = true
+    }
+    render()
+    frame = visible && (plays || swings) ? requestAnimationFrame(tick) : 0
+  }
+  const resume = () => { if (visible && !frame && w) { last = performance.now(); frame = requestAnimationFrame(tick) } }
+  const paint = () => {
+    const style = getComputedStyle(canvas)
+    route = style.color
+    kraft = style.accentColor
+    if (w) render()
+  }
+  new ResizeObserver(() => {
+    const dense = Math.min(2, devicePixelRatio || 1)          // more pixels than that nobody sees and every frame pays
+    ;({ clientWidth: w, clientHeight: h } = canvas)
+    Object.assign(canvas, { width: w * dense, height: h * dense })
+    pen.scale(dense, dense)
+    paint()
+    resume()
+  }).observe(canvas)
+  new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; resume() }).observe(canvas)
+  new MutationObserver(() => { paint(); resume() }).observe(page, { attributeFilter: ['data-moves', 'data-theme'] })
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', paint)
+  still.addEventListener('change', resume)
+  canvas.addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse' || still.matches) return
+    const t = e.offsetX / w
+    for (const line of lines) {
+      const far = Math.abs(spot(line, t)[1] - e.offsetY)
+      if (far < 26) line.speed += Math.max(-30, Math.min(30, e.movementY)) * (1 - far / 26) * 14
+    }
+    resume()
+  }, { passive: true })
+})
+
+/* [11] Pause and play for the loop, the living drawing and the entrances. The label says what a press does. */
+forAll('.pause', (button) => {
+  const say = () => { button.textContent = page.hasAttribute('data-moves') ? 'Pause motion' : 'Play motion' }
+  button.hidden = false
+  say()
+  button.addEventListener('click', () => {
+    const plays = page.toggleAttribute('data-moves')
+    page.removeAttribute('data-enters')                       // an entrance never happens a second time
+    try { localStorage.setItem('motion', plays ? 'on' : 'off') } catch (e) {}
+    say()
+  })
+})
+
+page.setAttribute('data-ready', '')   // the last line: an error above leaves the page finished instead of half hidden
+</script>
+</body>
+</html>

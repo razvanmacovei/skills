@@ -1,0 +1,10 @@
+{
+  "name": "app-video",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "opentype.js": "^2.0.2",
+    "playwright": "^1.66.1",
+    "three": "^0.188.0"
+  }
+}

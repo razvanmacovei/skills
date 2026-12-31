@@ -1,0 +1,87 @@
+#!/bin/bash
+# Bring the whole overwatch set-up up after a reboot or a wake, in order: the host bridge (through its launchd agent
+# when that is installed), the console, then the manager (a live one is left alone). Run it any time.
+# Usage: overwatch-up [up|status|down]      down stops the console and the bridge; the manager has its own stop
+# The console is plain Python on the host; OW_UI_DOCKER=1 runs it in a container instead.
+set -u
+_self="$0"
+while [ -L "$_self" ]; do
+  _t="$(readlink "$_self")"
+  case "$_t" in /*) _self="$_t" ;; *) _self="$(dirname "$_self")/$_t" ;; esac
+done
+BIN="$(cd "$(dirname "$_self")" && pwd)"
+. "$BIN/common.sh"
+UI="${OW_UI_DIR:-$(cd "$BIN/../../.." && pwd)/console}"
+PORT="${OW_BRIDGE_PORT:-7317}"
+UI_PORT="${OW_UI_PORT:-7316}"
+LABEL="com.overwatch.bridge"
+PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
+CACHE="$HOME/Library/Caches/overwatch-ui"
+export OW_WORKSPACE OW_STATE OW_BRIDGE_PORT="$PORT" OW_UI_PORT="$UI_PORT"
+
+bridge_up() { curl -fsS -m 3 "http://127.0.0.1:$PORT/health" > /dev/null 2>&1; }
+ui_up() { curl -fsS -m 3 "http://127.0.0.1:$UI_PORT/static/style.css" > /dev/null 2>&1; }
+wait_ui() { for _ in 1 2 3 4 5 6 7 8 9 10 11 12; do ui_up && return 0; sleep 1; done; return 1; }
+
+case "${1:-up}" in
+  status)
+    bridge_up && echo "bridge: up (127.0.0.1:$PORT)" || echo "bridge: down"
+    ui_up && echo "ui: up (http://127.0.0.1:$UI_PORT)" || echo "ui: down"
+    "$BIN/overwatch-manager" status | sed -n 1,3p
+    exit 0 ;;
+  down)
+    if [ "${OW_UI_DOCKER:-}" = 1 ]; then (cd "$UI" && docker compose down 2>&1 | tail -1)
+    elif [ -f "$CACHE/ui.pid" ] && ps -o command= -p "$(cat "$CACHE/ui.pid")" 2>/dev/null | grep -q 'app/server.py'; then
+      kill "$(cat "$CACHE/ui.pid")" && echo "ui: stopped"
+    fi
+    rm -f "$CACHE/ui.pid"
+    "$UI/bin/bridge.sh" stop
+    exit 0 ;;
+  up) ;;
+  *) echo "usage: overwatch-up [up|status|down]"; exit 2 ;;
+esac
+[ -f "$OW_LEDGER" ] || { echo "no state folder at $OW_STATE yet: run ow init <folder with your repositories>"; exit 2; }
+
+[ -e "$OW_STATE/.gitignore" ] || echo '*' > "$OW_STATE/.gitignore"
+
+# 1. bridge (an update of the plugin moves its folder, so the agent is written again when it points somewhere else)
+if [ -f "$PLIST" ] && ! grep -qF "$UI/bridge/ow_bridge.py" "$PLIST"; then "$UI/bin/bridge.sh" install-launchd || true; fi
+# the one that runs may still come from the folder of an older version
+old() { [ -f "$CACHE/$1.pid" ] && ps -o command= -p "$(cat "$CACHE/$1.pid")" 2> /dev/null | grep -F "$2" | grep -qvF "$UI/$2"; }
+if old bridge bridge/ow_bridge.py && [ ! -f "$PLIST" ]; then echo "bridge: from an older version, starting it again"; "$UI/bin/bridge.sh" stop; fi
+if [ "${OW_UI_DOCKER:-}" != 1 ] && old ui app/server.py; then echo "ui: from an older version, starting it again"; kill "$(cat "$CACHE/ui.pid")"; rm -f "$CACHE/ui.pid"; sleep 1; fi
+# one from before the token answers nobody: start it again, and the console with it
+if bridge_up && ! curl -fsS -m 3 "http://127.0.0.1:$PORT/health" 2>/dev/null | grep -q '"token": true'; then
+  echo "bridge: from an older version, starting it again"
+  if [ -f "$PLIST" ]; then "$UI/bin/bridge.sh" install-launchd || true; else "$UI/bin/bridge.sh" stop; sleep 1; fi
+  if [ "${OW_UI_DOCKER:-}" = 1 ]; then (cd "$UI" && docker compose down 2>&1 | tail -1)
+  elif [ -f "$CACHE/ui.pid" ] && ps -o command= -p "$(cat "$CACHE/ui.pid")" 2>/dev/null | grep -q 'app/server.py'; then kill "$(cat "$CACHE/ui.pid")"; rm -f "$CACHE/ui.pid"; sleep 1; fi
+fi
+if bridge_up; then
+  echo "bridge: already up"
+else
+  "$UI/bin/bridge.sh" start || true
+fi
+
+# 2. console (a container may still be the one of an older version: compose replaces it then, and leaves the same one alone)
+if [ "${OW_UI_DOCKER:-}" != 1 ] && ui_up; then
+  echo "ui: already up at http://127.0.0.1:$UI_PORT"
+elif [ "${OW_UI_DOCKER:-}" = 1 ]; then
+  export TZ="${TZ:-$(readlink /etc/localtime | sed 's#.*/zoneinfo/##')}"
+  (cd "$UI" && docker compose up -d --build 2>&1 | tail -2)
+  wait_ui && echo "ui: up at http://127.0.0.1:$UI_PORT" || echo "ui: the container does not answer yet (docker compose ps)"
+else
+  mkdir -p "$CACHE"
+  OW_BRIDGE_URL="http://127.0.0.1:$PORT" OW_BIND=127.0.0.1 nohup python3 "$UI/app/server.py" >> "$CACHE/ui.log" 2>&1 &
+  echo $! > "$CACHE/ui.pid"
+  wait_ui && echo "ui: up at http://127.0.0.1:$UI_PORT" || { echo "ui: it did not come up; last lines of $CACHE/ui.log:"; tail -3 "$CACHE/ui.log"; }
+fi
+
+# 3. manager
+"$BIN/overwatch-manager" start; RC=$?
+case "$RC" in
+  0) ;;
+  3) echo "manager: left as is" ;;
+  *) echo "manager: start failed (rc=$RC)" ;;
+esac
+"$BIN/overwatch-manager" status | sed -n 1,3p

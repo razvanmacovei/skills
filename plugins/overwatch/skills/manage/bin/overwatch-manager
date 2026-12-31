@@ -1,0 +1,404 @@
+#!/bin/bash
+# overwatch-manager (`ow manager`): start, stop and inspect the standing manager session. The manager runs bin/start.sh
+# (an interactive claude named overwatch running /overwatch:manage) inside the detached tmux session overwatch-manager.
+# Every subcommand except attach works without a TTY (the bridge of the console runs status and start).
+set -u
+_self="$0"
+while [ -L "$_self" ]; do
+  _t="$(readlink "$_self")"
+  case "$_t" in /*) _self="$_t" ;; *) _self="$(dirname "$_self")/$_t" ;; esac
+done
+BIN="$(cd "$(dirname "$_self")" && pwd)"
+. "$BIN/common.sh"
+
+TMUX_BIN="${OW_TMUX:-tmux}"
+SESSION="${OW_MANAGER_TMUX:-overwatch-manager}"
+BRIDGE_URL="${OW_BRIDGE_URL:-http://127.0.0.1:${OW_BRIDGE_PORT:-7317}}"
+GONE_WAIT="${OW_MANAGER_GONE_WAIT:-20}"   # stop/restart: seconds to wait for the old manager to leave claude agents
+UP_WAIT="${OW_MANAGER_UP_WAIT:-1}"        # start: seconds before checking the tmux session survived start.sh
+START_CMD="${OW_MANAGER_START_CMD:-$BIN/start.sh}"  # what start runs in the tmux session (tests: a sleep)
+BOOT_MAX="${OW_MANAGER_BOOT_MAX:-900}"    # a tmux session younger than this, claude in it, no takeover yet = booting
+WRAPUP_WAIT="${OW_MANAGER_WRAPUP_WAIT:-600}"  # stop: seconds to wait for the handoff note after /overwatch:manage wrapup
+JOBS_DIR="${OW_JOBS_DIR:-$HOME/.claude/jobs}"   # respawnFlags of background sessions (stray manager forks)
+STOP_MARK="$OW_STATE/manager-stopping"    # "<epoch> <mode>" while a stop runs; status says stopping
+WRAP_MARK="$OW_STATE/manager-wrapped"     # "<epoch>" written by bin/wrapup.sh when the manager has wrapped up
+REFUSED=3                                 # start / stop refused (a live or booting manager, one outside tmux)
+
+usage() {
+  cat <<EOF
+usage: ow manager <command>
+
+  start            start the manager in the detached tmux session $SESSION (runs bin/start.sh in
+                   $OW_WORKSPACE). Refuses (exit 3) while a manager is live (the ledger's Manager id, else a
+                   live interactive session named overwatch) or booting in that tmux session (claude in it,
+                   younger than ${BOOT_MAX}s); a tmux session without a live manager (stale shell, claude at a
+                   prompt or ended) is killed and started fresh
+  stop [--force]   wrap up and stop the manager in the tmux session: type /overwatch:manage wrapup, wait up to
+                   ${WRAPUP_WAIT}s for bin/wrapup.sh's marker (manager-wrapped; an older manager's new ledger
+                   Handoff section counts too), then kill the tmux session (exit 4 when neither comes: the
+                   manager keeps running). --force kills the tmux session now and
+                   TERMs the manager's claude if it outlives it. A manager outside the tmux session is never
+                   stopped (exit 3: wrap it up in its own terminal)
+  restart [--force]  stop, wait for the old manager to leave the session list, start
+  status [--json]  tmux session, live manager session (name, id, state), the ledger's Manager id, stray
+                   manager forks, bridge /health and /watchdog; exit 0 running, 1 not running, 2 booting,
+                   stopping, degraded (a tmux session without a live manager: Start replaces it) or unknown (the
+                   claude agents list is unavailable; start and restart then refuse with exit 3)
+  attach           attach this terminal to the manager (tmux attach -t $SESSION; detach with Ctrl-b d)
+  wrapup           type /overwatch:manage wrapup into the manager and return; stop does this, waits and stops
+  logs [N]         the last N (default 20) events of the live manager's transcript (events.sh)
+  help             this text
+
+Env: OW_TMUX (tmux binary), OW_MANAGER_TMUX (tmux session name), OW_BRIDGE_URL, OW_MANAGER_NO_BRIDGE=1
+(status skips the bridge lines), OW_AGENTS_JSON_FILE (a claude agents --json snapshot instead of a fresh call),
+OW_MANAGER_START_CMD (what start runs in tmux), OW_MANAGER_BOOT_MAX, OW_MANAGER_WRAPUP_WAIT, OW_MANAGER_GONE_WAIT
+(seconds), OW_JOBS_DIR (~/.claude/jobs).
+EOF
+}
+
+has_tmux() { "$TMUX_BIN" has-session -t "=$SESSION" 2>/dev/null; }
+
+# The manager by bin/owsessions.py (the one predicate the bridge also uses): line 1 is
+# "name<TAB>id8<TAB>kind<TAB>status<TAB>state<TAB>pid<TAB>startedAt<TAB>ledger-name<TAB>ledger-id<TAB>by", "-" for an
+# empty field (read splits on tabs and would collapse empty ones), the first seven "-" when nothing is live; by =
+# ledger (the Manager id is live) or name (the newest live interactive session with the manager name: a new manager
+# before its first pass). Line 2 is the stray manager forks as a JSON list. Reads $AGENTS_SNAP (set by load_manager).
+manager_row() {
+  printf '%s\n' "$AGENTS_SNAP" | python3 -I -c '
+import json, sys
+sys.path.insert(0, sys.argv[3])
+import owsessions
+try:
+    text = open(sys.argv[1], encoding="utf-8").read()
+except OSError:
+    text = ""
+try:
+    rows = json.load(sys.stdin)
+except ValueError:
+    rows = []
+c = owsessions.classify(rows if isinstance(rows, list) else [], text, owsessions.job_flags(sys.argv[2]))
+hit = c["manager"]
+f = lambda v: str(v if v not in (None, "") else "-")
+head = [f(hit.get(k)) for k in ("name", "sessionId", "kind", "status", "state", "pid", "startedAt")] if hit else ["-"] * 7
+if hit:
+    head[1] = owsessions.short(hit)
+print("\t".join(head + [f(c["ledger_name"]), f(c["ledger_id"]), f(c["by"])]))
+print(json.dumps([{"id": owsessions.short(s), "name": s.get("name") or "", "kind": s.get("kind") or "",
+                   "state": s.get("state") or "", "live": owsessions.is_live(s), "reason": s["stray_reason"]}
+                  for s in c["strays"]]))
+' "$OW_LEDGER" "$JOBS_DIR" "$BIN"
+}
+
+# Sets M_NAME M_ID M_KIND M_STATUS M_STATE M_PID M_STARTED L_NAME L_ID M_BY from manager_row ("" where it printed
+# "-") and STRAYS (JSON list). AGENTS_OK=no when the claude agents list is unavailable: then no manager reads as live,
+# which is unknown, not "not running" (start and restart refuse, status says unknown).
+load_manager() {
+  local row f v
+  AGENTS_OK=yes
+  AGENTS_SNAP="$(agents_json)" || { AGENTS_OK=no; AGENTS_SNAP='[]'; }
+  row="$(manager_row)"
+  { IFS=$'\t' read -r M_NAME M_ID M_KIND M_STATUS M_STATE M_PID M_STARTED L_NAME L_ID M_BY; read -r STRAYS; } <<< "$row"
+  for f in M_NAME M_ID M_KIND M_STATUS M_STATE M_PID M_STARTED L_NAME L_ID M_BY; do
+    v="${!f:-}"; [ "$v" = - ] && v=""; printf -v "$f" "%s" "$v"
+  done
+  [ -n "${STRAYS:-}" ] || STRAYS="[]"
+}
+
+# Seconds since the tmux session was created; empty when there is none.
+tmux_age() {
+  local c; c="$("$TMUX_BIN" display-message -p -t "=$SESSION:" '#{session_created}' 2>/dev/null)"
+  [[ "$c" =~ ^[0-9]+$ ]] && echo $(( $(date +%s) - c ))
+}
+
+# Pid of the process in the manager pane, empty when the pane is dead or there is no session.
+pane_pid() {
+  "$TMUX_BIN" list-panes -t "=$SESSION:" -F '#{pane_dead} #{pane_pid}' 2>/dev/null | awk '$1 == 0 { print $2; exit }'
+}
+
+pane_runs_claude() {
+  local pid; pid="$(pane_pid)"
+  [ -n "$pid" ] && ps -o command= -p "$pid" 2>/dev/null | grep -q claude
+}
+
+# The live session whose pid is $1 as "name id8", empty when none (a pane process registered under another name);
+# "unknown (claude agents list unavailable)" when the list cannot be read.
+live_session_of_pid() {
+  local a
+  a="$(agents_json)" || { echo "unknown (claude agents list unavailable)"; return 0; }
+  printf '%s\n' "$a" | python3 -I -c '
+import json, sys
+sys.path.insert(0, sys.argv[2])
+import owsessions
+try:
+    rows = json.load(sys.stdin)
+except ValueError:
+    rows = []
+hit = next((s for s in rows if isinstance(s, dict) and owsessions.is_live(s) and str(s.get("pid")) == sys.argv[1]), None)
+print("{} {}".format(hit.get("name"), owsessions.short(hit)) if hit else "")' "$1" "$BIN"
+}
+
+# Every Handoff section of the ledger (heading and body), empty when there is none: a rewritten or an added one
+# both change it.
+handoff_text() {
+  python3 -I -c '
+import sys
+try:
+    text = open(sys.argv[1], encoding="utf-8").read()
+except OSError:
+    text = ""
+print("\n".join(p for p in ("\n" + text).split("\n## ") if p.startswith("Handoff")))' "$OW_LEDGER"
+}
+
+# "<epoch> <mode>" of a stop in progress, empty when none (a mark older than the wrapup wait plus a minute is stale).
+stop_mark() {
+  local m; m="$(cat "$STOP_MARK" 2>/dev/null)" || return 0
+  [[ "${m%% *}" =~ ^[0-9]+$ ]] && [ $(( $(date +%s) - ${m%% *} )) -le $(( WRAPUP_WAIT + 60 )) ] && echo "$m"
+}
+
+# Types /overwatch:manage wrapup into the manager pane. Text and Enter apart: claude's slash menu and paste detection
+# swallow a single burst.
+send_wrapup() {
+  "$TMUX_BIN" send-keys -t "=$SESSION:" -l "/overwatch:manage wrapup" || { echo "tmux send-keys failed"; return 1; }
+  sleep "${OW_MANAGER_KEY_PAUSE:-0.5}"
+  "$TMUX_BIN" send-keys -t "=$SESSION:" Enter || { echo "tmux send-keys failed"; return 1; }
+}
+
+# Kills the tmux session; then waits for the manager's claude (pid $1, when it ran in that pane) to exit and TERMs it
+# if it outlives the session.
+kill_tmux_and_wait() {
+  local pid="${1:-}" i=0
+  "$TMUX_BIN" kill-session -t "=$SESSION" || { echo "tmux kill-session failed"; return 1; }
+  [ -n "$pid" ] || return 0
+  while kill -0 "$pid" 2>/dev/null && [ "$i" -lt "$GONE_WAIT" ]; do sleep 1; i=$((i + 1)); done
+  if kill -0 "$pid" 2>/dev/null; then
+    kill -TERM "$pid" 2>/dev/null && echo "claude $pid outlived the tmux session; sent TERM"
+  fi
+  return 0
+}
+
+bridge_line() {
+  [ "${OW_MANAGER_NO_BRIDGE:-}" = 1 ] && return 0
+  local h w
+  h=$(curl -fsS -m 3 "$BRIDGE_URL/health" 2>/dev/null) || { echo "bridge: down ($BRIDGE_URL)"; return 0; }
+  w=$(bridge_curl -fsS -m 10 "$BRIDGE_URL/watchdog" 2>/dev/null)
+  printf '%s\n%s\n' "$h" "$w" | python3 -I -c '
+import json, sys
+lines = sys.stdin.read().split("\n")
+try:
+    h = json.loads(lines[0])
+    print("bridge: ok, host time " + h.get("time", "?"))
+except ValueError:
+    print("bridge: answered /health with non-JSON")
+try:
+    w = json.loads(lines[1])
+    print("watchdog: " + w.get("level", "?") + "".join("; " + x for x in w.get("findings", [])))
+except (ValueError, IndexError):
+    print("watchdog: unavailable")'
+}
+
+cmd_status() {
+  local json=0
+  case "${1:-}" in "") ;; --json) json=1 ;; *) echo "status: unknown option $1"; return 2 ;; esac
+  local tmux=no in_tmux=no ppid state_word rc age="" young=no claude_in_pane=no mark
+  load_manager
+  mark="$(stop_mark)"
+  if has_tmux; then
+    tmux=yes; age="$(tmux_age)"
+    [ -n "$age" ] && [ "$age" -lt "$BOOT_MAX" ] && young=yes
+    pane_runs_claude && claude_in_pane=yes
+    ppid="$(pane_pid)"
+    [ -n "$M_ID" ] && [ -n "$ppid" ] && [ "$ppid" = "$M_PID" ] && in_tmux=yes
+  fi
+  if [ "$AGENTS_OK" = no ]; then state_word="unknown"; rc=2
+  elif [ -n "$mark" ] && { [ "$tmux" = yes ] || [ -n "$M_ID" ]; }; then state_word="stopping"; rc=2
+  elif [ "$in_tmux" = yes ] && [ "$M_BY" = name ] && [ "$young" = yes ]; then state_word="booting"; rc=2
+  elif [ "$in_tmux" = yes ]; then state_word="running in tmux"; rc=0
+  elif [ -n "$M_ID" ]; then state_word="live session"; rc=0
+  elif [ "$tmux" = yes ] && [ "$claude_in_pane" = yes ] && [ "$young" = yes ]; then state_word="booting"; rc=2
+  elif [ "$tmux" = yes ]; then state_word="degraded"; rc=2
+  else state_word="not running"; rc=1
+  fi
+  if [ "$json" = 1 ]; then
+    python3 -I -c '
+import json, sys
+a = sys.argv[1:]
+print(json.dumps({"state": a[0], "running": a[1] == "0", "exit": int(a[1]), "tmux_session": a[2],
+                  "tmux": a[3] == "yes", "in_tmux": a[4] == "yes", "name": a[5], "id": a[6], "kind": a[7],
+                  "status": a[8], "session_state": a[9], "ledger_name": a[10], "ledger_id": a[11], "by": a[12],
+                  "tmux_age": int(a[13]) if a[13] else None, "stopping_since": int(a[14]) if a[14] else None,
+                  "stop_mode": a[15], "strays": json.loads(a[16] or "[]"), "attach": "ow manager attach",
+                  "agents_ok": a[17] == "yes"}))' \
+      "$state_word" "$rc" "$SESSION" "$tmux" "$in_tmux" "$M_NAME" "$M_ID" "$M_KIND" "$M_STATUS" "$M_STATE" \
+      "$L_NAME" "$L_ID" "$M_BY" "$age" "${mark%% *}" "$([ -n "$mark" ] && echo "${mark#* }")" "$STRAYS" "$AGENTS_OK"
+    return $rc
+  fi
+  echo "manager: $state_word"
+  echo "tmux: $SESSION $tmux"
+  if [ -n "$M_ID" ]; then
+    echo "session: $M_NAME $M_ID ${M_KIND:-?} status=${M_STATUS:--} state=${M_STATE:--}$([ "$tmux" = yes ] && [ "$in_tmux" = no ] && echo ' (outside the tmux session)')"
+  else
+    echo "session: none live"
+  fi
+  if [ -z "$L_ID" ]; then echo "ledger: no Manager id"
+  elif [ -n "$M_ID" ] && [ "$L_ID" != "$M_ID" ]; then echo "ledger: $L_NAME $L_ID (differs from the live session until the manager rewrites the ledger)"
+  else echo "ledger: $L_NAME $L_ID"
+  fi
+  case "$state_word" in
+    unknown)  echo "note: the claude agents list is unavailable, so whether a manager is live is unknown; start and restart refuse until it answers" ;;
+    booting)  echo "note: a new manager boots in tmux (${age}s); it takes over when it rewrites the ledger Manager line" ;;
+    stopping) echo "note: a stop runs (${mark#* }, since $(date -r "${mark%% *}" +%H:%M)); ow manager stop --force ends it now" ;;
+    degraded) echo "note: the tmux session has no live manager (stale shell, claude at a prompt or ended): ow manager start replaces it" ;;
+  esac
+  python3 -I -c '
+import json, sys
+for s in json.loads(sys.argv[1] or "[]"):
+    print("stray: {} {} {} {}: {}".format(s["name"], s["id"], s["kind"], s["state"] or "-", s["reason"]))' "$STRAYS"
+  bridge_line
+  echo "attach: ow manager attach"
+  return $rc
+}
+
+cmd_start() {
+  local age other
+  load_manager
+  if [ "$AGENTS_OK" = no ]; then
+    echo "claude agents list unavailable: cannot tell whether a manager is live; not starting"; return $REFUSED
+  fi
+  if [ -n "$M_ID" ]; then
+    echo "manager already live: $M_NAME $M_ID (${M_KIND:-?}, ${M_STATUS:-?}); not starting a second one"; return $REFUSED
+  fi
+  if has_tmux; then
+    if [ -n "$(stop_mark)" ]; then
+      echo "the manager in tmux session $SESSION is stopping; not starting until it is gone"; return $REFUSED
+    fi
+    age="$(tmux_age)"
+    if pane_runs_claude && [ -n "$age" ] && [ "$age" -lt "$BOOT_MAX" ]; then
+      echo "a manager boots in tmux session $SESSION (started ${age}s ago, not listed or not taken over yet); not starting a second one"
+      return $REFUSED
+    fi
+    other="$(live_session_of_pid "$(pane_pid)")"
+    if [ -n "$(pane_pid)" ] && [ -n "$other" ]; then
+      echo "tmux session $SESSION runs the live session $other, which is not the manager; not killing it (attach and look)"
+      return $REFUSED
+    fi
+    echo "tmux session $SESSION has no live manager (stale shell, claude at a prompt or ended); replacing it"
+    "$TMUX_BIN" kill-session -t "=$SESSION" || { echo "tmux kill-session failed"; return 1; }
+  fi
+  [ "$START_CMD" != "$BIN/start.sh" ] || [ -x "$BIN/start.sh" ] || { echo "missing $BIN/start.sh"; return 1; }
+  # A tmux server started here inherits this env; the manager needs the real profile, so never the lockless dir.
+  unset ANTHROPIC_CONFIG_DIR
+  rm -f "$STOP_MARK" "$WRAP_MARK"
+  # Run the manager under an interactive zsh so ~/.zshrc exports apply (GITHUB_PERSONAL_ACCESS_TOKEN for the GitHub
+  # plugin MCP, GITHUB_TOKEN for gh): a tmux server started from launchd or a plain shell has neither, the MCP then
+  # sends an empty bearer and fails with HTTP 400, and every worker inherits the manager's env.
+  if ! "$TMUX_BIN" new-session -d -s "$SESSION" -c "$OW_WORKSPACE" -e "PATH=$PATH" "zsh -ic 'exec $START_CMD'"; then
+    echo "tmux new-session failed"; return 1
+  fi
+  [ "$UP_WAIT" != 0 ] && sleep "$UP_WAIT"
+  if ! has_tmux; then
+    echo "tmux session $SESSION ended right away: $START_CMD failed (run it by hand to see why)"; return 1
+  fi
+  echo "manager started in tmux session $SESSION ($START_CMD in $OW_WORKSPACE); booting until it rewrites the ledger Manager line"
+  echo "attach with: ow manager attach"
+}
+
+cmd_stop() {
+  local force=0 ppid mpid="" before h i=0
+  case "${1:-}" in "") ;; --force) force=1 ;; *) echo "stop: unknown option $1"; return 2 ;; esac
+  load_manager
+  if has_tmux; then ppid="$(pane_pid)"; else ppid=""; fi
+  if [ -n "$M_ID" ] && { [ -z "$ppid" ] || [ "$ppid" != "$M_PID" ]; }; then
+    echo "the live manager $M_NAME $M_ID runs outside the tmux session $SESSION; not stopping it: wrap it up and exit it in its own terminal"
+    return $REFUSED
+  fi
+  if ! has_tmux; then echo "no tmux session $SESSION; nothing to stop"; return 0; fi
+  [ -n "$M_ID" ] && mpid="$M_PID"
+  if [ "$force" = 1 ]; then
+    echo "$(date +%s) force" > "$STOP_MARK"
+    kill_tmux_and_wait "$mpid"; rm -f "$STOP_MARK"
+    echo "killed tmux session $SESSION (--force)"; return 0
+  fi
+  if ! pane_runs_claude; then
+    kill_tmux_and_wait ""; rm -f "$STOP_MARK"
+    echo "killed tmux session $SESSION (claude had ended)"; return 0
+  fi
+  before="$(handoff_text)"
+  local stop_at; stop_at=$(date +%s)
+  echo "$stop_at wrapup" > "$STOP_MARK"
+  send_wrapup || { rm -f "$STOP_MARK"; return 1; }
+  echo "sent /overwatch:manage wrapup to the manager in tmux session $SESSION; waiting up to ${WRAPUP_WAIT}s for its handoff note"
+  while :; do
+    # the manager says it is done with bin/wrapup.sh (marker newer than this stop); an older manager still writes
+    # a ledger Handoff section instead: either one ends the wait, so a Handoff written in two edits is never cut
+    if [ -f "$WRAP_MARK" ] && [[ "$(cat "$WRAP_MARK" 2>/dev/null)" =~ ^[0-9]+$ ]] && [ "$(cat "$WRAP_MARK")" -ge "$stop_at" ]; then break; fi
+    h="$(handoff_text)"
+    if [ -n "$h" ] && [ "$h" != "$before" ] && [ ! -f "$WRAP_MARK" ]; then break; fi
+    pane_runs_claude || break
+    if [ "$i" -ge "$WRAPUP_WAIT" ]; then
+      rm -f "$STOP_MARK"
+      echo "no handoff note after ${WRAPUP_WAIT}s; the manager keeps running. Force stop: ow manager stop --force"
+      return 4
+    fi
+    sleep 1; i=$((i + 1))
+  done
+  kill_tmux_and_wait "$mpid"; rm -f "$STOP_MARK"
+  echo "wrapped up and stopped: killed tmux session $SESSION"
+}
+
+cmd_restart() {
+  case "${1:-}" in ""|--force) ;; *) echo "restart: unknown option $1"; return 2 ;; esac
+  cmd_stop "${1:-}" || { echo "restart aborted: stop did not succeed"; return 1; }
+  local i=0
+  load_manager
+  while [ -n "$M_ID" ]; do
+    [ "$i" -ge "$GONE_WAIT" ] && { echo "restart aborted: $M_NAME $M_ID is still listed by claude agents after ${GONE_WAIT}s"; return 1; }
+    sleep 1; i=$((i + 1)); load_manager
+  done
+  cmd_start
+}
+
+cmd_attach() {
+  if ! has_tmux; then
+    echo "no tmux session $SESSION. Start the manager with: ow manager start"
+    echo "then attach with: ow manager attach   (same as: tmux attach -t $SESSION)"
+    return 1
+  fi
+  if [ -n "${TMUX:-}" ]; then exec "$TMUX_BIN" switch-client -t "=$SESSION"; fi
+  exec "$TMUX_BIN" attach -t "=$SESSION"
+}
+
+cmd_wrapup() {
+  if ! has_tmux; then
+    load_manager
+    if [ -n "$M_ID" ]; then echo "the live manager $M_NAME $M_ID runs outside tmux: type /overwatch:manage wrapup in its terminal"
+    else echo "no manager running; nothing to wrap up"; fi
+    return 1
+  fi
+  pane_runs_claude || { echo "no claude runs in tmux session $SESSION; nothing to wrap up"; return 1; }
+  send_wrapup || return 1
+  echo "sent /overwatch:manage wrapup to the manager in tmux session $SESSION."
+  echo "wait for the note at the end of $OW_STATE/handoff.md (ow manager logs to follow), then: ow manager stop --force"
+  echo "(ow manager stop does all of it: wrapup, wait for the note, stop)"
+}
+
+cmd_logs() {
+  local n="${1:-20}" key
+  [[ "$n" =~ ^[0-9]+$ ]] || { echo "logs: N must be a number"; return 2; }
+  load_manager
+  key="${M_ID:-$L_ID}"
+  [ -n "$key" ] || { echo "no live manager and no Manager id in the ledger"; return 1; }
+  "$BIN/events.sh" "$key" "$n"
+}
+
+case "${1:-}" in
+  start)   cmd_start ;;
+  stop)    shift; cmd_stop "${1:-}" ;;
+  restart) shift; cmd_restart "${1:-}" ;;
+  status)  shift; cmd_status "${1:-}" ;;
+  attach)  cmd_attach ;;
+  wrapup)  cmd_wrapup ;;
+  logs)    shift; cmd_logs "${1:-}" ;;
+  help|-h|--help) usage ;;
+  "")      usage; exit 2 ;;
+  *)       echo "unknown command: $1"; usage; exit 2 ;;
+esac

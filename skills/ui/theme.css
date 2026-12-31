@@ -1,0 +1,108 @@
+/* A theme for shadcn/ui, Tailwind 4. It goes into the CSS file that components.json names (tailwind.css), not beside it:
+   part 1 replaces the blocks :root and .dark that the CLI wrote, parts 2 and 3 go to the end of the file.
+   Change --hue first: surfaces, the main button, focus and selection follow it. Then --radius.
+   Different from the defaults on purpose: a page that is not pure white or near black, field edges and focus with 3:1,
+   second ink with 4.5:1 on every surface, and the two tones that are missing, warning and success. */
+
+/* 1. Tokens */
+:root {
+  color-scheme: light;
+  --hue: 205;
+  --radius: 0.625rem;                                 /* controls; cards and dialogs grow from it */
+
+  --background: oklch(98.6% 0.003 var(--hue));
+  --foreground: oklch(24% 0.012 var(--hue));
+  --card: #fff;
+  --card-foreground: var(--foreground);
+  --popover: #fff;
+  --popover-foreground: var(--foreground);
+  --primary: oklch(50% 0.105 var(--hue));             /* the main action and the selection: one accent */
+  --primary-foreground: #fff;
+  --secondary: oklch(95% 0.006 var(--hue));
+  --secondary-foreground: var(--foreground);
+  --muted: oklch(95.5% 0.005 var(--hue));
+  --muted-foreground: oklch(49% 0.014 var(--hue));    /* hints and descriptions */
+  --accent: oklch(94.5% 0.009 var(--hue));            /* in shadcn this is the hover surface, not the brand colour */
+  --accent-foreground: var(--foreground);
+  --destructive: oklch(51% 0.19 27);
+  --warning: oklch(49% 0.1 70);
+  --success: oklch(47% 0.1 150);
+  --border: oklch(90.5% 0.006 var(--hue));            /* dividers, quiet */
+  --input: oklch(64% 0.014 var(--hue));               /* the edge of a field, how people find it */
+  --ring: var(--primary);
+
+  --sidebar: oklch(96.2% 0.007 var(--hue));
+  --sidebar-foreground: oklch(38% 0.014 var(--hue));
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: oklch(91.5% 0.014 var(--hue));
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+
+  --chart-1: var(--primary);                          /* the series that matters; the others stay neutral */
+  --chart-2: oklch(62% 0.02 var(--hue));
+  --chart-3: oklch(73% 0.02 var(--hue));
+  --chart-4: oklch(82% 0.015 var(--hue));
+  --chart-5: oklch(40% 0.02 var(--hue));
+}
+
+.dark {
+  color-scheme: dark;
+  --background: oklch(18.5% 0.008 var(--hue));        /* height is lightness: page, card, popover */
+  --foreground: oklch(94% 0.006 var(--hue));
+  --card: oklch(22% 0.009 var(--hue));
+  --popover: oklch(26% 0.01 var(--hue));
+  --primary: oklch(73% 0.11 var(--hue));
+  --primary-foreground: oklch(18% 0.02 var(--hue));
+  --secondary: oklch(29% 0.011 var(--hue));
+  --muted: oklch(26% 0.01 var(--hue));
+  --muted-foreground: oklch(74% 0.012 var(--hue));
+  --accent: oklch(32% 0.014 var(--hue));
+  --destructive: oklch(75% 0.14 25);
+  --warning: oklch(82% 0.12 80);
+  --success: oklch(79% 0.12 152);
+  --border: oklch(100% 0 0 / 11%);
+  --input: oklch(100% 0 0 / 38%);
+
+  --sidebar: oklch(16% 0.01 var(--hue));
+  --sidebar-foreground: oklch(80% 0.01 var(--hue));
+  --sidebar-accent: oklch(26% 0.014 var(--hue));
+
+  --chart-2: oklch(66% 0.02 var(--hue));
+  --chart-3: oklch(54% 0.02 var(--hue));
+  --chart-4: oklch(43% 0.02 var(--hue));
+  --chart-5: oklch(85% 0.02 var(--hue));
+}
+
+/* 2. The two new tones as classes: bg-warning/12 text-warning */
+@theme inline {
+  --color-warning: var(--warning);
+  --color-success: var(--success);
+}
+
+/* 3. Behaviour of every component. Outside a layer, so it wins over the classes in components/ui. */
+
+/* The components draw focus as a half transparent shadow. A real outline has 3:1 and survives Windows high contrast.
+   Fields in a group and items of a menu keep their own mark. */
+:where(a, button, input, select, textarea, [role="switch"], [role="checkbox"], [role="radio"], [role="tab"]):not([data-slot="input-group-control"], [role^="menuitem"], [role="option"]):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  --tw-ring-shadow: 0 0 #0000;
+}
+[data-slot="input-group"]:has([data-slot="input-group-control"]:focus-visible) { outline: 2px solid var(--ring); --tw-ring-shadow: 0 0 #0000; }
+
+/* What is chosen in a row of toggles has to differ from what is hovered */
+:is([data-slot="toggle-group-item"], [data-slot="toggle"]):is([aria-pressed="true"], [data-state="on"]) { background: color-mix(in oklab, var(--primary) 11%, transparent); color: var(--primary); }
+[data-slot="skeleton"] { background: color-mix(in oklab, var(--foreground) 9%, transparent); }
+
+th, td, [data-slot="badge"], [data-slot="sidebar-menu-badge"] { font-variant-numeric: tabular-nums; }
+
+/* A finger needs 44 px, a mouse does well with the 32 of the components */
+@media (pointer: coarse) {
+  :where([data-slot="button"], [class~="group/button"], [data-slot="input"], [data-slot="input-group"], [data-slot="select-trigger"], [data-slot="toggle-group-item"], [data-slot="dropdown-menu-item"], [data-slot="sidebar-menu-button"]):not([data-slot="input-group"] *) { min-height: 2.75rem; min-width: 2.75rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *:not(.animate-spin), ::before, ::after, ::backdrop { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
+}

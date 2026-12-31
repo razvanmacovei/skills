@@ -1,0 +1,59 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# a newer push makes the older run pointless
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHONDONTWRITEBYTECODE: "1"
+
+jobs:
+  linux:
+    name: checks, hooks, workflows, console
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Links, names, sizes, private things
+        run: python3 check.py
+      - name: Hooks and dream.sh
+        working-directory: plugins/overwatch
+        run: python3 -m unittest discover -s tests -p 'test_*.py'
+      - name: Workflows
+        working-directory: plugins/overwatch
+        run: node --test tests/workflows.test.mjs
+      - name: Console
+        working-directory: plugins/overwatch/console
+        run: python3 -W ignore -m unittest discover -s tests
+
+  # the pool runs on a Mac only
+  mac:
+    name: hooks, pool
+    runs-on: macos-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Hooks and dream.sh
+        working-directory: plugins/overwatch
+        run: python3 -m unittest discover -s tests -p 'test_*.py'
+      - name: tmux
+        run: command -v tmux || brew install --quiet tmux
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+      - name: Pool
+        working-directory: plugins/overwatch
+        run: bash skills/manage/bin/run-tests.sh

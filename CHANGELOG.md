@@ -1,0 +1,41 @@
+# Changelog
+
+What changes for somebody who uses the skills or the plugin. The numbers are the versions of the `overwatch` plugin, the newest first. A skill copied alone has no number: go by the date.
+
+## 1.2.3 (2026-12-31)
+
+- **Hook for pushes**: a script written with `cat >>` and run in the same command is read again, and a `#` right behind a bracket no longer hides what follows it.
+
+## 1.2.2 (2026-12-31)
+
+- **Hook for pushes**: reads every file that `tee` writes, and comments after a continued line.
+- **Hook for decoded text**: also sees commands run from Perl and Ruby in double quotes.
+
+## 1.2.1 (2026-12-31)
+
+- **Hook for pushes**: reads scripts written with `tee`, or run under another path than the one they were written to.
+- **Hook for decoded text**: also sees `subprocess`, `child_process` and their relatives.
+
+## 1.2.0 (2026-12-31)
+
+What you may notice after the update:
+
+- **The bridge of the console wants a token.** It is made at the first start. Run `ow up` once after the update: it starts the bridge and the console again.
+- **`WAIT-UNTIL` takes six fixed checks and no shell command.** Anything else is shown to the manager and never run. The list is in `WORKER-PROTOCOL.md`.
+- **`ow sweep --apply` keeps transcripts** unless you set `transcript_days`. Before, it deleted those older than 30 days, also of sessions you started yourself.
+
+Repaired:
+
+- **overwatch**: the state folder stays out of git, credentials included. The hooks no longer refuse harmless text that mentions a forced push, nor the reading of decoded data, and an apostrophe in a comment no longer switches them off. The scripts no longer load Python files from the folder they are started in.
+- **work**: a new branch no longer follows the target branch, so a plain push cannot land there. A failed download may be tried again once.
+- **dream**: works on Linux, and finds the memory from a worktree or a subfolder.
+- **tune**: servers are turned off in `/mcp`, which keeps their login.
+- **app-video**: installs in a folder with spaces or accents in its name, and follows the frame rate of the film. The description says that the picture is always 16:9.
+
+Added:
+
+- **README**: the six steps of the picture, one by one.
+
+## 1.1.1 (2026-12-31)
+
+- First version in this repository: twelve skills and the `overwatch` plugin.

@@ -1,0 +1,15 @@
+{
+  "title": "Bramblo",
+  "fps": 60,
+  "framesPerBeat": 30,
+  "beats": 26,
+  "jobs": 3,
+  "draft": {
+    "scale": 0.6667,
+    "samples": 8
+  },
+  "final": {
+    "samples": 32
+  },
+  "music": null
+}

@@ -1,0 +1,15 @@
+#!/bin/bash
+# heavy <command> [args...]: tests, lint and builds of all sessions on this machine take turns, two at a time.
+# A command waits for a free place. After 30 minutes it runs anyway, so one that hangs does not block the rest for good.
+[ $# -gt 0 ] || { echo "usage: heavy <command> [args...]" >&2; exit 2; }
+if command -v flock > /dev/null 2>&1; then take() { flock -n 9; }; else take() { /usr/bin/lockf -s -t 0 9; }; fi
+for ((i = 0; i < ${HEAVY_TRIES:-900}; i++)); do
+  for place in ${HEAVY_PLACES:-/tmp/ow-heavy-a.$UID /tmp/ow-heavy-b.$UID}; do
+    exec 9>"$place"
+    take && exec nice -n 10 "$@"
+  done
+  [ "$i" -eq 0 ] && echo "heavy: two commands are running, waiting for a place" >&2
+  sleep 2
+done
+echo "heavy: no place became free, running anyway" >&2
+exec nice -n 10 "$@"

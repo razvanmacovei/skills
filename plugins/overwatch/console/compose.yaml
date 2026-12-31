@@ -1,0 +1,27 @@
+# overwatch-ui: one local container. `OW_UI_DOCKER=1 ow up` starts the bridge and this, then open http://127.0.0.1:7316
+name: overwatch-ui
+services:
+  ui:
+    build: .
+    image: overwatch-ui:local
+    container_name: overwatch-ui
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${OW_UI_PORT:-7316}:7316"   # loopback only, never on the LAN
+    environment:
+      OW_BRIDGE_URL: "http://host.docker.internal:${OW_BRIDGE_PORT:-7317}"
+      OW_STATE_HOST: "${OW_STATE:?run it through ow up, which sets the state folder}"
+      # names only, no secret: see skills/manage/reference/settings.md
+      OW_WORKSPACE: "${OW_WORKSPACE:-}"
+      OW_GITHUB_ORG: "${OW_GITHUB_ORG:-}"
+      OW_TRACKER_URL: "${OW_TRACKER_URL:-}"
+      OW_TRACKER_PREFIXES: "${OW_TRACKER_PREFIXES:-}"
+      OW_REPO_ALIASES: "${OW_REPO_ALIASES:-}"
+      OW_REPOS: "${OW_REPOS:-}"
+      TZ: "${TZ:-UTC}"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      # The state folder is the database. Mounted as a directory so edits can be atomic renames.
+      # Nothing else is mounted: no ~/.claude, no workspace, no sockets.
+      - "${OW_STATE}:/state"

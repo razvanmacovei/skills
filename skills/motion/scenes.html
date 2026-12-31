@@ -1,0 +1,474 @@
+<!doctype html>
+<!--
+  Fourteen ways to move, A to N, for an invented bookkeeping app. No framework, no network request, one file.
+  Find a letter in the style and in the script at the end, take both halves, and leave the rest. Each piece is finished
+  in its plain style: with scripts off, with motion reduced or paused, the page shows the last frame of everything.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scenes: fourteen ways to move</title>
+<link rel="icon" href="data:,">
+<script>
+/* The switch, before the first paint. data-enters: things may wait for their one entrance. data-moves: loops may run.
+   Pause takes both away, play brings back only data-moves, so an entrance never happens twice. Both go away when the
+   main script has not reported by the time the page has loaded. */
+(function (page) {
+  var paused = false
+  try { paused = localStorage.getItem('motion') === 'off' } catch (e) {}
+  page.toggleAttribute('data-moves', !paused)
+  page.toggleAttribute('data-enters', !paused)
+  addEventListener('load', function () { if (!page.hasAttribute('data-ready')) { page.removeAttribute('data-moves'); page.removeAttribute('data-enters') } })
+})(document.documentElement)
+</script>
+<style>
+:root {
+  color-scheme: light dark;
+  --paper: light-dark(#f4f5f7, #111318); --sheet: light-dark(#fff, #1b1e25); --well: light-dark(#e8eaee, #262a33);
+  --line: light-dark(#d9dce2, #333843); --edge: light-dark(#7b818d, #7d8492);
+  --ink: light-dark(#171a21, #f0f2f6); --ink-2: light-dark(#565c69, #a9b0bd);
+  --mark: light-dark(#b3224f, #ff8fae); --fill: light-dark(#b3224f, #f0668d); --on-fill: light-dark(#fff, #23060f);
+  --good: light-dark(#1d6b45, #7fd4a6);
+  --settle: cubic-bezier(.22, .9, .3, 1); --arrive: cubic-bezier(.14, .95, .26, 1); --cross: cubic-bezier(.72, 0, .2, 1);
+}
+*, ::before, ::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 1rem/1.55 system-ui, sans-serif; }
+h1, h2, p, ul, figure { margin: 0; padding: 0; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--mark); outline-offset: 3px; border-radius: 4px; }
+main { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 25rem), 1fr)); max-width: 76rem; margin: auto; padding: 1.25rem; }
+.top { grid-column: 1 / -1; display: grid; justify-items: center; gap: 1.25rem; padding-block: 3.5rem 1rem; text-align: center; }
+h1 { max-width: 15ch; font-size: clamp(2.5rem, 1.5rem + 4vw, 4.25rem); line-height: 1.2; font-weight: 620; letter-spacing: -.035em; text-wrap: balance; }
+.top p { max-width: 44ch; color: var(--ink-2); }
+.row { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .75rem; }
+.piece { display: flex; flex-direction: column; min-width: 0; padding: 1.25rem; border: 1px solid var(--line); border-radius: 1rem; background: var(--sheet); }
+.piece.wide { grid-column: 1 / -1; }
+.piece h2 { font-size: 1rem; font-weight: 600; }
+.piece h2 b { display: inline-block; width: 1.75rem; color: var(--mark); }
+.piece > p { margin: .25rem 0 1.25rem 1.75rem; color: var(--ink-2); font-size: .875rem; }
+.stage { flex: 1; display: grid; place-items: center; min-height: 14rem; position: relative; }
+.button { display: inline-flex; align-items: center; min-height: 2.75rem; padding-inline: 1.25rem; border-radius: 99px; font-weight: 550; background: var(--fill); color: var(--on-fill); transition: scale .12s var(--settle); }
+.button.quiet { background: var(--sheet); color: var(--ink); box-shadow: inset 0 0 0 1px var(--edge); }
+.button:active { scale: .97; }
+.again { align-self: end; margin-top: .75rem; min-height: 2rem; padding-inline: .75rem; font-size: .8125rem; color: var(--ink-2); text-decoration: underline; text-underline-offset: .25em; }
+@media (prefers-reduced-motion: reduce) { .again, .pause { display: none; } }
+[data-away] *, [data-away] ::before, [data-away] ::after { animation-play-state: paused !important; }
+
+/* [A] The headline comes word by word, one time. A small script right behind it wraps the words, before it is painted. */
+.w { display: inline-block; }
+@media (prefers-reduced-motion: no-preference) { [data-enters] .w { animation: word .6s calc(var(--i) * 60ms) var(--arrive) backwards; } }
+@keyframes word { from { opacity: 0; translate: 0 .45em; filter: blur(6px); } }
+
+/* [I] The phrase that carries the promise gets a frame after the words stand. Drawn from its middle outwards. */
+.marked { position: relative; white-space: nowrap; }
+.marked::before, .marked::after { content: ''; position: absolute; inset: -.06em -.16em; pointer-events: none; }
+.marked::before { border: 2px solid var(--mark); }
+.marked::after {
+  --dot: linear-gradient(var(--mark), var(--mark)); inset: calc(-.06em - 3px) calc(-.16em - 3px);
+  background: var(--dot) 0 0, var(--dot) 100% 0, var(--dot) 0 100%, var(--dot) 100% 100%; background-size: 7px 7px; background-repeat: no-repeat;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-enters] .marked::before { animation: frame .5s .85s var(--cross) backwards; }
+  [data-enters] .marked::after { animation: corners .2s 1.3s var(--settle) backwards; }
+}
+@keyframes frame { from { clip-path: inset(0 50%); } to { clip-path: inset(0); } }
+@keyframes corners { from { opacity: 0; scale: .96; } }
+
+/* [G] Light that runs along the edge of the one button that matters. A cone of light turns behind a mask that leaves
+   only the ring; a blurred copy below it is the glow. Its colours are the button's own, a step lighter. */
+@property --turn { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.lit { position: relative; isolation: isolate; }
+.lit::before, .lit::after { content: ''; position: absolute; border-radius: inherit; pointer-events: none; opacity: 0;
+  background: conic-gradient(from var(--turn), #0000 0 55%, light-dark(#ff9cb9, #ffd0dd) 78%, #fff 88%, #0000 92%); }
+.lit::before { inset: 0; padding: 2px; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+.lit::after { inset: 2px; z-index: -1; filter: blur(9px); clip-path: inset(0 round 99px); mask: linear-gradient(#0000 50%, #000); }   /* only below the label, which keeps its contrast */
+@media (prefers-reduced-motion: no-preference) {
+  [data-moves] .lit::before { opacity: 1; animation: turn 5s linear infinite; }
+  [data-moves] .lit::after { opacity: .75; animation: turn 5s linear infinite; }
+}
+@keyframes turn { to { --turn: 360deg; } }
+
+/* [B] The product shot lands: tilted back it comes up and lies flat. Once, and only for the first big picture. */
+.shot { grid-column: 1 / -1; transform-origin: 50% 0; }
+@media (prefers-reduced-motion: no-preference) { [data-enters] .shot { animation: land .8s .35s var(--arrive) backwards; } }
+@keyframes land { from { opacity: 0; transform: perspective(1400px) translateY(72px) rotateX(16deg) scale(.95); } }
+
+/* [C] Tabs. The new picture is uncovered from the side it comes from, the old one steps back below it. The thumb is as
+   wide as one tab, so it only has to be moved. Transitions: press back in mid-flight and the wipe turns round from
+   where it is. The arrow keys change the view at once. */
+.tabs { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); width: min(100%, 26rem); margin: 0 auto 1rem; padding: 3px; border-radius: 99px; background: var(--well); }
+.tabs::before { content: ''; position: absolute; inset: 3px auto 3px 3px; width: calc((100% - 6px) / 3); border-radius: 99px; background: var(--sheet); box-shadow: 0 1px 3px rgb(0 0 0 / .16); translate: calc(var(--at, 0) * 100%); transition: translate .32s var(--settle); }
+.tabs button { position: relative; min-height: 2.5rem; border-radius: 99px; color: var(--ink-2); transition: color .2s; }
+.tabs [aria-selected="true"] { color: var(--ink); font-weight: 550; }
+.views { display: grid; border-radius: .875rem; overflow: clip; box-shadow: 0 0 0 1px var(--line), 0 24px 48px -28px rgb(0 0 0 / .4); }
+.view { grid-area: 1 / 1; position: relative; min-height: 19rem; padding: 1.75rem; background: var(--sheet); display: grid; align-content: start; gap: .75rem; }
+.view[inert] { visibility: hidden; }
+.view.left { clip-path: inset(0 100% 0 0); } .view.right { clip-path: inset(0 0 0 100%); }
+.view.on { clip-path: inset(0); }
+.view::after { content: ''; position: absolute; inset: 0; opacity: 0; background: linear-gradient(90deg, #fffa, #fff3 3px, #0000 12%); pointer-events: none; }
+.view.left::after { opacity: 1; translate: -100% 0; rotate: 180deg; } .view.right::after { opacity: 1; translate: 100% 0; }
+@media (prefers-reduced-motion: no-preference) {
+  [data-moves] .view.on { transition: clip-path .75s var(--cross); }
+  [data-moves] .view.on::after { transition: translate .75s var(--cross), opacity .3s .5s; }
+  [data-moves] .view.under { scale: .95; opacity: .5; transition: clip-path .75s var(--cross), scale .75s var(--cross), opacity .75s var(--cross); }
+  [data-moves] .view.on.home { transition: scale .5s var(--settle), opacity .5s var(--settle); }
+  [data-moves] .view.back { transition: clip-path .5s var(--settle); } [data-moves] .view.back::after { transition: translate .5s var(--settle); }
+}
+.views[data-quick] .view, .views[data-quick] .view::after { transition: none !important; }
+.view h3 { margin: 0; font-size: 1.125rem; }
+.line { display: flex; justify-content: space-between; gap: 1rem; padding-block: .625rem; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.line span { color: var(--ink-2); }
+
+/* [D] A demo that acts out the product: a receipt is dropped, the form fills itself. All sizes in em, one clock of
+   eight seconds for every part. It begins and ends on the finished picture, so nothing jumps when it pauses. */
+.demo { font-size: clamp(.75rem, .55rem + .8vw, 1rem); position: relative; width: 26em; height: 14em; }
+.demo > * { position: absolute; }
+.slip { left: 1em; top: 2em; width: 7em; height: 9.5em; padding: 1em .875em; color: #171a21; filter: drop-shadow(0 0 1px #0007) drop-shadow(0 .25em .4em #0003); z-index: 1; }
+.slip::before { content: ''; position: absolute; inset: 0; z-index: -1; background: light-dark(#fff, #e9ebef); clip-path: polygon(0 0, 100% 0, 100% 100%, 90% 96%, 80% 100%, 70% 96%, 60% 100%, 50% 96%, 40% 100%, 30% 96%, 20% 100%, 10% 96%, 0 100%); }
+.slip b { font-size: .8em; } .slip i { display: block; height: .3em; margin-top: .7em; background: #171a2126; border-radius: 1em; } .slip i:nth-of-type(2n) { width: 65%; }
+.form { left: 11em; top: 1em; width: 14em; height: 12em; padding: 1em; border-radius: .75em; background: var(--paper); box-shadow: inset 0 0 0 1px var(--line); }
+.form .drop { position: absolute; inset: 0; border-radius: inherit; background: color-mix(in srgb, var(--mark) 12%, transparent); box-shadow: inset 0 0 0 .125em var(--mark); opacity: 0; }
+.form div { display: flex; justify-content: space-between; padding-block: .5em; border-bottom: 1px solid var(--line); }
+.form div span { font-size: .8em; color: var(--ink-2); } .form div b { font-weight: 550; font-size: .9em; }
+.form .ok { display: inline-flex; align-items: center; gap: .4em; margin-top: 1em; font-size: .875em; font-weight: 550; color: var(--good); }
+.hand { left: 21em; top: 11.5em; width: 1.5em; opacity: 0; z-index: 2; filter: drop-shadow(0 1px 2px #0005); }
+.hand path { fill: #171a21; stroke: #fff; stroke-width: 1.5; stroke-linejoin: round; }
+@media (prefers-reduced-motion: no-preference) {
+  [data-moves] :where(.demo) :where(.slip, .hand, .drop, .ok, .form b) { animation: 8s linear infinite; }
+  [data-moves] .demo .slip { animation-name: slip; } [data-moves] .demo .hand { animation-name: hand; } [data-moves] .demo .drop { animation-name: drop; }
+  [data-moves] .demo .form b { animation-name: value; } [data-moves] .demo div:nth-of-type(2) b { animation-name: value-2; } [data-moves] .demo div:nth-of-type(3) b { animation-name: value-3; }
+  [data-moves] .demo .ok { animation-name: ok; }
+}
+@keyframes hand {
+  0%, 10% { opacity: 0; translate: 0; animation-timing-function: var(--cross); }
+  20% { opacity: 1; translate: -16.5em -4.5em; scale: 1; } 23%, 36% { scale: .86; } 23% { translate: -16.5em -4.5em; animation-timing-function: var(--cross); }
+  36% { translate: -4.5em -4em; } 39% { translate: -4.5em -4em; scale: 1; opacity: 1; animation-timing-function: var(--settle); } 48%, 100% { translate: 0; opacity: 0; }
+}
+@keyframes slip {
+  0%, 21% { translate: 0; rotate: 0deg; scale: 1; } 23% { translate: 0 -.25em; rotate: -2deg; scale: 1.03; animation-timing-function: var(--cross); }
+  36%, 38% { translate: 12em .25em; rotate: 3deg; scale: 1.03; opacity: 1; animation-timing-function: var(--settle); } 44% { translate: 12em 1em; rotate: 0deg; scale: .6; opacity: 0; }
+  44.1%, 86% { translate: 0 .75em; rotate: 0deg; scale: 1; opacity: 0; } 92%, 100% { translate: 0; opacity: 1; }
+}
+@keyframes drop { 0%, 27% { opacity: 0; } 32%, 40% { opacity: 1; } 47%, 100% { opacity: 0; } }
+@keyframes value { 0%, 6% { opacity: 1; clip-path: inset(0); } 10% { opacity: 0; clip-path: inset(0); } 10.1%, 46.9% { opacity: 0; clip-path: inset(0 100% 0 0); } 47% { opacity: 1; clip-path: inset(0 100% 0 0); } 52%, 100% { opacity: 1; clip-path: inset(0); } }
+@keyframes value-2 { 0%, 6% { opacity: 1; clip-path: inset(0); } 10% { opacity: 0; clip-path: inset(0); } 10.1%, 50.9% { opacity: 0; clip-path: inset(0 100% 0 0); } 51% { opacity: 1; clip-path: inset(0 100% 0 0); } 56%, 100% { opacity: 1; clip-path: inset(0); } }
+@keyframes value-3 { 0%, 6% { opacity: 1; clip-path: inset(0); } 10% { opacity: 0; clip-path: inset(0); } 10.1%, 54.9% { opacity: 0; clip-path: inset(0 100% 0 0); } 55% { opacity: 1; clip-path: inset(0 100% 0 0); } 60%, 100% { opacity: 1; clip-path: inset(0); } }
+@keyframes ok { 0%, 6% { opacity: 1; translate: 0; } 10% { opacity: 0; translate: 0; } 10.1%, 61% { opacity: 0; translate: 0 .4em; animation-timing-function: var(--settle); } 65%, 100% { opacity: 1; translate: 0; } }
+
+/* [E] A page longer than its frame. It travels while the pointer or the focus is on it, slowly down and quickly back.
+   Without a pointer that can hover the frame simply scrolls. */
+.frame { --tall: 15rem; height: var(--tall); width: min(100%, 20rem); overflow: hidden; border-radius: .75rem; box-shadow: 0 0 0 1px var(--line); background: var(--paper); }
+.long { display: grid; gap: .75rem; padding: 1rem; transition: translate 1s var(--settle); }
+.long > * { border-radius: .5rem; background: var(--well); padding: .875rem; min-height: 5.5rem; font-weight: 550; } .long > :first-child { min-height: 9rem; background: var(--fill); color: var(--on-fill); font-size: 1.25rem; line-height: 1.2; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) { :is(.frame:hover, .frame:focus-visible) .long { translate: 0 calc(var(--tall) - 100%); transition: translate 7s cubic-bezier(.4, 0, .6, 1); } }
+@media (hover: none), (prefers-reduced-motion: reduce) { .frame { overflow-y: auto; } }
+
+/* [F] An assistant: the question, what it does now, the answer in words, then the result where a tint was waiting. */
+.chat { display: grid; gap: .75rem; width: min(100%, 23rem); align-content: start; }
+.ask { justify-self: end; padding: .5rem .875rem; border-radius: 1rem 1rem .25rem; background: var(--well); }
+.now { display: flex; align-items: center; gap: .5rem; font-size: .875rem; color: var(--ink-2); }
+.now i { display: flex; gap: 3px; } .now i b { width: 5px; height: 5px; border-radius: 50%; background: var(--mark); }
+.result { position: relative; display: flex; justify-content: space-between; padding: .75rem .875rem; border-radius: .625rem; box-shadow: inset 0 0 0 1px var(--line); font-variant-numeric: tabular-nums; overflow: clip; }
+.result::after { content: ''; position: absolute; inset: 0; opacity: 0; background: linear-gradient(100deg, var(--well) 35%, color-mix(in srgb, var(--mark) 22%, var(--well)) 50%, var(--well) 65%) 0 0 / 300% 100%; }
+@media (prefers-reduced-motion: no-preference) {
+  [data-enters] .chat:not([data-seen]) > * { opacity: 0; }
+  [data-moves] .chat[data-seen]:not([data-done]) .ask { animation: bubble .3s var(--settle) backwards; }
+  [data-moves] .chat[data-seen]:not([data-done]) .now { animation: bubble .3s .5s var(--settle) backwards; }
+  [data-moves] .chat[data-seen]:not([data-done]) .now i b { animation: dot 1.5s calc(.5s + var(--i) * .25s) steps(1) 2 backwards; }
+  [data-moves] .chat[data-seen]:not([data-done]) .now span { color: #0000; background: linear-gradient(100deg, var(--ink-2) 42%, var(--mark) 50%, var(--ink-2) 58%) 100% 0 / 300% 100%; background-clip: text; animation: shine 1.5s .5s linear 2 forwards; }
+  [data-moves] .chat[data-seen]:not([data-done]) .w { animation: say .25s calc(1.6s + var(--i) * 70ms) ease-out backwards; }
+  [data-moves] .chat[data-seen]:not([data-done]) .result { animation: bubble .3s 1.6s var(--settle) backwards; }
+  [data-moves] .chat[data-seen]:not([data-done]) .result::after { animation: wait 1.2s 1.6s linear backwards, gone .35s 2.8s var(--cross) backwards; }
+}
+@keyframes bubble { from { opacity: 0; translate: 0 .625rem; } }
+@keyframes dot { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+@keyframes shine { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@keyframes say { from { opacity: 0; } }
+@keyframes wait { from { opacity: 1; background-position: 100% 0; } to { opacity: 1; background-position: 0 0; } }
+@keyframes gone { from { opacity: 1; clip-path: inset(0); } to { opacity: 1; clip-path: inset(0 0 0 100%); } }
+
+/* [H] Things flow. pathLength makes every path 100 long, so one rule fits all of them. */
+.flow { width: 100%; max-width: 26rem; font: 500 13px system-ui; } .flow text { fill: var(--ink); text-anchor: middle; }
+.flow .box { fill: var(--paper); stroke: var(--line); } .flow .hub { fill: var(--fill); } .flow .hub + text { fill: var(--on-fill); }
+.flow .way { fill: none; stroke: var(--line); stroke-width: 1.5; } .flow .pulse { fill: none; stroke: var(--mark); stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 9 91; stroke-dashoffset: 9; opacity: 0; }
+@media (prefers-reduced-motion: no-preference) { [data-moves] .flow .pulse { opacity: 1; animation: flow 2.6s calc(var(--i) * -.8s) cubic-bezier(.45, 0, .55, 1) infinite; } }
+@keyframes flow { to { stroke-dashoffset: -100; } }
+
+/* [J] Bars grow from their base line, once, when a third of them is in view. The number counts in the script. */
+.bars { display: flex; align-items: end; gap: .5rem; height: 9rem; width: min(100%, 20rem); border-bottom: 1px solid var(--edge); }
+.bars i { flex: 1; height: calc(var(--v) * 1%); border-radius: .25rem .25rem 0 0; background: var(--edge); transform-origin: 0 100%; } .bars i:last-child { background: var(--fill); }
+.count { font-size: 2rem; font-weight: 600; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: no-preference) {
+  [data-enters] .chart:not([data-seen]) .bars i { scale: 1 0; }
+  [data-moves] .chart[data-seen] .bars i { transition: scale .7s calc(var(--i) * 50ms) var(--arrive); }
+}
+
+/* [K] A row that passes. The script doubles it, so half of its width is one full round. */
+.pass { width: 100%; overflow: clip; }
+.pass div, .pass ul { display: flex; flex-wrap: wrap; justify-content: center; } .pass ul { gap: .75rem; padding-inline-end: .75rem; list-style: none; } .pass li { padding: .5rem 1rem; border-radius: 99px; background: var(--well); white-space: nowrap; }
+.pass [aria-hidden] { display: none; }                          /* at rest, paused or without a script: all names, wrapped, once */
+@media (prefers-reduced-motion: no-preference) {
+  [data-moves] .pass[data-doubled] :is(div, ul) { display: flex; flex-wrap: nowrap; } [data-moves] .pass[data-doubled] div { width: max-content; animation: pass 34s linear infinite; }
+  [data-moves] .pass { mask: linear-gradient(90deg, #0000, #000 12%, #000 88%, #0000); } .pass:is(:hover, :focus-within) div { animation-play-state: paused !important; }
+}
+@keyframes pass { to { translate: -50% 0; } }
+
+/* [L] One hint for a whole toolbar: it waits before the first button and glides to the next. */
+.kit { position: relative; display: flex; gap: .25rem; padding: .25rem; border-radius: .75rem; background: var(--paper); box-shadow: inset 0 0 0 1px var(--line); }
+.kit button { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: .5rem; font-size: 1.125rem; } .kit button:hover { background: var(--well); }
+.tip { position: absolute; left: 0; bottom: calc(100% + .5rem); padding: .25rem .625rem; border-radius: .375rem; font-size: .8125rem; white-space: nowrap; pointer-events: none; background: var(--ink); color: var(--paper); opacity: 0; translate: calc(var(--x, 0px) - 50%) 0; transition: opacity 80ms; }
+.kit[data-hint] .tip { opacity: 1; transition: opacity .14s; } .kit[data-hint="glide"] .tip { transition: opacity .14s, translate .18s var(--settle); }
+
+/* [M] A button that becomes the box it opens. The box is there all the time, uncovered from the outline of the button. */
+.grow { position: relative; width: min(100%, 24rem); height: 8.5rem; display: grid; place-items: end center; }
+.sheet { position: absolute; inset: 0; display: grid; grid-template-rows: 1fr auto; padding: .875rem; border-radius: 1.25rem; background: var(--well); visibility: hidden; opacity: 0; clip-path: inset(var(--t, 60%) var(--s, 25%) 0 round 99px); transition: clip-path .16s var(--settle), opacity .1s .06s, visibility 0s .16s; }
+.sheet textarea { resize: none; border: 0; outline: 0; background: none; color: inherit; font: inherit; } .sheet .button { justify-self: end; min-height: 2.25rem; }
+.grow[data-open] .sheet { visibility: visible; opacity: 1; clip-path: inset(0 round 1.25rem); transition: clip-path .26s var(--settle), opacity .08s; }
+.grow > .button { transition: opacity .1s, scale .12s var(--settle); } .grow[data-open] > .button { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .sheet, .grow[data-open] .sheet { transition: opacity .15s; } }
+
+/* [N] Something took effort and worked. The pieces are made and removed by the script. */
+.party { position: relative; } .bit { position: absolute; left: 50%; top: 50%; width: .5rem; height: .5rem; pointer-events: none; }
+</style>
+</head>
+<body>
+<main>
+<header class="top">
+  <h1 data-words>Your receipts, booked by <span class="marked">tonight</span></h1>
+  <script>
+  /* [A] wraps each word; a word inside an element keeps its element */
+  document.querySelectorAll('[data-words]').forEach(function (line) {
+    var i = 0
+    ;[].slice.call(line.childNodes).forEach(function (node) {
+      if (node.nodeType !== 3) { node.classList.add('w'); node.style.setProperty('--i', i++); return }
+      var bag = document.createDocumentFragment()
+      node.data.split(/(\s+)/).forEach(function (t) {
+        if (!t.trim()) return bag.append(t)
+        var w = document.createElement('span')
+        w.className = 'w'; w.textContent = t; w.style.setProperty('--i', i++)
+        bag.append(w)
+      })
+      node.replaceWith(bag)
+    })
+  })
+  </script>
+  <p><b>A</b> the words arrive, <b>I</b> the promise gets a frame, <b>G</b> light runs along the one button that matters. A real page takes one of the last two.</p>
+  <div class="row"><button class="button lit">Book my first receipt</button><button class="button quiet pause" hidden></button></div>
+</header>
+
+<section class="shot" aria-label="Pieces B and C">
+  <div class="tabs" role="tablist" aria-label="Views of the app">
+    <button role="tab" aria-selected="true" aria-controls="v0" id="t0">Inbox</button><button role="tab" aria-selected="false" aria-controls="v1" id="t1" tabindex="-1">Month</button><button role="tab" aria-selected="false" aria-controls="v2" id="t2" tabindex="-1">Taxes</button>
+  </div>
+  <div class="views">
+    <div class="view on" role="tabpanel" id="v0" aria-labelledby="t0"><h3>B: this lands, C: these wipe</h3><div class="line">Paper mill, 12 rolls<span>&euro;84.00</span></div><div class="line">Train to the fair<span>&euro;31.50</span></div><div class="line">Coffee with a supplier<span>&euro;7.20</span></div></div>
+    <div class="view right" role="tabpanel" id="v1" aria-labelledby="t1" inert><h3>December</h3><div class="line">Material<span>&euro;1,204.00</span></div><div class="line">Travel<span>&euro;218.40</span></div><div class="line">Fees<span>&euro;36.00</span></div></div>
+    <div class="view right" role="tabpanel" id="v2" aria-labelledby="t2" inert><h3>Fourth quarter</h3><div class="line">Tax you paid<span>&euro;412.10</span></div><div class="line">Tax you collected<span>&euro;1,130.00</span></div><div class="line">To hand over by 10 January<span>&euro;717.90</span></div></div>
+  </div>
+</section>
+
+<section class="piece"><h2><b>D</b>A demo that acts out the product</h2><p>Because the reader sees cause and result: a receipt is dropped, the form fills itself.</p>
+  <div class="stage" data-watch>
+    <div class="demo" role="img" aria-label="A receipt is dragged onto a form, and the form fills itself.">
+      <div class="slip"><b>Paper mill</b><i></i><i></i><i></i><i></i></div>
+      <div class="form"><div><span>Shop</span><b>Paper mill</b></div><div><span>Total</span><b>&euro;84.00</b></div><div><span>Kind</span><b>Material</b></div><p class="ok">&#10003; Booked</p><span class="drop"></span></div>
+      <svg class="hand" viewBox="0 0 20 22" aria-hidden="true"><path d="M3 2.5 17 11l-6.2 1.3-3 6z"/></svg>
+    </div>
+  </div></section>
+
+<section class="piece"><h2><b>E</b>A page longer than its frame</h2><p>Because the reader wants to see all of it without leaving. Point at it, or give it the focus.</p>
+  <div class="stage"><div class="frame" tabindex="0" role="group" aria-label="Preview of a report"><div class="long"><div>Report for December</div><div>Material</div><div>Travel</div><div>Fees</div><div>What to hand over</div></div></div></div></section>
+
+<section class="piece"><h2><b>F</b>An assistant at work</h2><p>Because the reader would otherwise not know whether it thinks, writes or is stuck.</p>
+  <div class="stage"><div class="chat" data-once>
+    <div class="ask">What did the fair cost me?</div>
+    <div class="now"><i aria-hidden="true"><b style="--i:0"></b><b style="--i:1"></b><b style="--i:2"></b></i><span>Read 3 receipts</span></div>
+    <p data-words>Travel, two nights and the stand. The stand was the largest part.</p>
+    <div class="result"><span>Fair, 3 receipts</span><b>&euro;642.30</b></div>
+  </div></div><button class="again">Play again</button></section>
+
+<section class="piece"><h2><b>H</b>Things flow</h2><p>Because the reader sees where each thing comes from and where it ends up.</p>
+  <div class="stage" data-watch><svg class="flow" viewBox="0 0 400 200" role="img" aria-label="Photo, mail and card flow into the books, and from there to the tax office.">
+    <path class="way" d="M92 35C150 35 140 100 190 100"/><path class="way" d="M92 100H190"/><path class="way" d="M92 165C150 165 140 100 190 100"/><path class="way" d="M250 100H312"/>
+    <path class="pulse" pathLength="100" style="--i:0" d="M92 35C150 35 140 100 190 100"/><path class="pulse" pathLength="100" style="--i:1.3" d="M92 100H190"/><path class="pulse" pathLength="100" style="--i:2.2" d="M92 165C150 165 140 100 190 100"/><path class="pulse" pathLength="100" style="--i:.6" d="M250 100H312"/>
+    <rect class="box" x="8" y="17" width="84" height="36" rx="8"/><text x="50" y="40">Photo</text><rect class="box" x="8" y="82" width="84" height="36" rx="8"/><text x="50" y="105">Mail</text><rect class="box" x="8" y="147" width="84" height="36" rx="8"/><text x="50" y="170">Card</text>
+    <rect class="hub" x="184" y="74" width="68" height="52" rx="12"/><text x="218" y="105">Books</text><rect class="box" x="308" y="82" width="84" height="36" rx="8"/><text x="350" y="105">Tax office</text>
+  </svg></div></section>
+
+<section class="piece"><h2><b>J</b>Bars and a number grow</h2><p>Because the reader sees the last one against the others.</p>
+  <div class="stage"><div class="chart" data-once><p><span class="count" data-count="214">214</span> receipts in December</p><div class="bars" aria-hidden="true"><i style="--v:34;--i:0"></i><i style="--v:41;--i:1"></i><i style="--v:38;--i:2"></i><i style="--v:55;--i:3"></i><i style="--v:49;--i:4"></i><i style="--v:62;--i:5"></i><i style="--v:92;--i:6"></i></div></div></div><button class="again">Play again</button></section>
+
+<section class="piece"><h2><b>L</b>One hint for a whole toolbar</h2><p>Because the reader follows it from button to button instead of reading five that blink.</p>
+  <div class="stage"><div class="kit" role="toolbar" aria-label="Receipt"><button aria-label="Turn">&#8635;</button><button aria-label="Cut to the edge">&#9986;</button><button aria-label="Write a note">&#9998;</button><button aria-label="Mark for later">&#9873;</button><span class="tip" aria-hidden="true"></span></div></div></section>
+
+<section class="piece"><h2><b>M</b>A button becomes its box</h2><p>Because the reader sees where the box came from, and where it goes back to.</p>
+  <div class="stage"><div class="grow"><form class="sheet" inert><textarea aria-label="Your question" placeholder="Ask about your receipts"></textarea><button class="button">Ask</button></form><button class="button quiet" aria-expanded="false">Ask about your receipts</button></div></div></section>
+
+<section class="piece"><h2><b>N</b>It worked</h2><p>Because the reader finished something that took effort. Not for a saved setting.</p>
+  <div class="stage"><div class="party"><button class="button">Hand in the year</button></div></div></section>
+
+<section class="piece wide"><h2><b>K</b>A row that passes</h2><p>Because the reader should feel that there are many. It stops under the pointer.</p>
+  <div class="pass" data-watch><div><ul><li>Flower shops</li><li>Bicycle workshops</li><li>Potters</li><li>Food trucks</li><li>Photographers</li><li>Music teachers</li><li>Carpenters</li><li>Translators</li><li>Hairdressers</li><li>Bakeries</li></ul></div></div></section>
+</main>
+
+<script>
+const page = document.documentElement, still = matchMedia('(prefers-reduced-motion: reduce)')
+const moves = () => page.hasAttribute('data-moves') && !still.matches
+const all = (what, use, from = document) => from.querySelectorAll(what).forEach(use)
+
+/* One observer: data-watch marks what loops (it rests outside the window), data-once what plays a single time */
+const watch = new IntersectionObserver((entries) => {
+  for (const { target, isIntersecting, intersectionRatio } of entries) {
+    if (target.hasAttribute('data-watch')) target.toggleAttribute('data-away', !isIntersecting)
+    else if (intersectionRatio >= .34 && !target.hasAttribute('data-seen')) play(target)
+  }
+}, { threshold: [0, .34] })
+all('[data-watch], [data-once]', (el) => watch.observe(el))
+function play(el) { el.setAttribute('data-seen', ''); all('[data-count]', count, el) }
+all('.again', (b) => b.addEventListener('click', () => {
+  const el = b.closest('section').querySelector('[data-once]')
+  el.removeAttribute('data-seen'); el.removeAttribute('data-done'); void el.offsetWidth                              // forget the first run, then start over
+  requestAnimationFrame(() => play(el))
+}))
+
+/* [C] left and right say on which side a view waits. The new one is put there without a transition, then let go. */
+all('.tabs', (list) => {
+  const tabs = [...list.children], views = tabs.map((t) => document.getElementById(t.getAttribute('aria-controls')))
+  let at = 0, from = -1, top = 1
+  const choose = (to, byKey) => {
+    if (to === at) return
+    const next = views[to], old = views[at], side = to > at ? 'right' : 'left', other = to > at ? 'left' : 'right'
+    next.parentElement.toggleAttribute('data-quick', !!byKey)
+    next.inert = false
+    if (to === from && +old.style.zIndex > +next.style.zIndex) {                     // back before the end: the upper one leaves
+      next.classList.remove('under')
+      next.classList.add('on', 'home')
+      old.classList.remove('on', 'under', 'home')
+      old.classList.add('back', other)
+    } else if (to === from) {                                                        // and once more: it comes again
+      next.classList.remove('back', 'left', 'right')
+      next.classList.add('on')
+      old.classList.remove('home')
+      old.classList.add('under')
+    } else {
+      next.classList.remove('on', 'left', 'right', 'under', 'back', 'home')
+      next.classList.add(side)
+      next.style.zIndex = ++top
+      void next.offsetWidth
+      next.classList.replace(side, 'on')
+      old.classList.remove('home')
+      old.classList.add('under')
+    }
+    from = at
+    list.style.setProperty('--at', to)
+    tabs.forEach((t, i) => { t.setAttribute('aria-selected', i === to); t.tabIndex = i === to ? 0 : -1 })
+    at = to
+    const tidy = () => { from = -1; views.forEach((v, i) => { v.classList.remove('home'); if (i !== at) { v.inert = true; v.classList.remove('on', 'under', 'back') } }) }
+    clearTimeout(list.timer)
+    list.timer = setTimeout(tidy, moves() && !byKey ? 800 : 0)                                // hidden only when it is covered
+  }
+  tabs.forEach((t, i) => t.addEventListener('click', () => choose(i)))
+  list.addEventListener('keydown', (e) => {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key]
+    if (step) { const to = (at + step + tabs.length) % tabs.length; choose(to, true); tabs[to].focus() }
+  })
+})
+
+/* [J] The number stands in the page. Counting only replaces it for a moment, and ends on the same text. */
+function count(el) {
+  const end = +el.dataset.count, start = performance.now()
+  if (!moves()) return
+  const tick = (now) => {
+    const t = Math.min(1, (now - start) / 900)
+    el.textContent = Math.round(end * (1 - (1 - t) ** 3)).toLocaleString('en')
+    if (t < 1) requestAnimationFrame(tick)
+  }
+  requestAnimationFrame(tick)
+}
+
+/* [K] */
+all('.pass', (el) => {
+  const row = el.querySelector('ul'), copy = row.cloneNode(true)
+  copy.setAttribute('aria-hidden', 'true')
+  row.after(copy)
+  el.setAttribute('data-doubled', '')
+})
+
+/* [L] The first hint waits, the next one is there at once and glides */
+all('.kit', (kit) => {
+  const tip = kit.querySelector('.tip')
+  let timer
+  const show = (b, wait) => {
+    clearTimeout(timer)
+    const put = () => {
+      tip.textContent = b.getAttribute('aria-label')
+      tip.style.setProperty('--x', b.offsetLeft + b.offsetWidth / 2 + 'px')
+    }
+    if (kit.dataset.hint) { kit.dataset.hint = still.matches ? 'on' : 'glide'; put() } else timer = setTimeout(() => { put(); kit.dataset.hint = 'on' }, wait)
+  }
+  const hide = () => { clearTimeout(timer); timer = setTimeout(() => delete kit.dataset.hint, 90) }
+  all('button', (b) => {
+    b.addEventListener('pointerenter', (e) => e.pointerType === 'mouse' && show(b, 400))
+    b.addEventListener('focus', () => b.matches(':focus-visible') && show(b, 0))
+    b.addEventListener('pointerleave', hide)
+    b.addEventListener('blur', hide)
+  }, kit)
+  kit.addEventListener('keydown', (e) => { if (e.key === 'Escape') { clearTimeout(timer); delete kit.dataset.hint } })
+})
+
+/* [M] The box starts from the outline the button has right now */
+all('.grow', (el) => {
+  const opener = el.querySelector(':scope > .button'), box = el.querySelector('.sheet'), text = box.querySelector('textarea')
+  const set = (open) => {
+    const a = el.getBoundingClientRect(), b = opener.getBoundingClientRect()
+    box.style.setProperty('--t', b.top - a.top + 'px')
+    box.style.setProperty('--s', b.left - a.left + 'px')
+    void box.offsetWidth
+    el.toggleAttribute('data-open', open)
+    opener.setAttribute('aria-expanded', open)
+    ;(open ? box : opener).inert = false                                            // the focus moves first, then the other half
+    ;(open ? text : opener).focus({ preventScroll: true })                          // leaves the tab order
+    ;(open ? opener : box).inert = true
+  }
+  opener.addEventListener('click', () => set(true))
+  box.addEventListener('submit', (e) => { e.preventDefault(); set(false) })
+  box.addEventListener('keydown', (e) => { if (e.key === 'Escape') set(false) })
+})
+
+/* [N] Sixteen pieces, each on its own way, gone after a second. The words change also when nothing flies. */
+all('.party', (el) => el.querySelector('button').addEventListener('click', (e) => {
+  e.target.textContent = 'Handed in'
+  if (!moves()) return
+  const colours = ['--fill', '--good', '--edge', '--mark']
+  for (let i = 0; i < 16; i++) {
+    const bit = el.appendChild(document.createElement('span')), way = (i / 16) * Math.PI * 2 + Math.random() * .4, far = 70 + Math.random() * 60
+    bit.className = 'bit'
+    bit.style.background = 'var(' + colours[i % 4] + ')'
+    const x = Math.cos(way) * far * 1.4, y = Math.sin(way) * far - 30, turn = Math.random() * 540 - 270
+    bit.animate([
+      { transform: 'translate(-50%, -50%) scale(.55)', opacity: 1, easing: 'cubic-bezier(.14, .95, .26, 1)' },
+      { transform: 'translate(' + x + 'px, ' + y + 'px) rotate(' + turn + 'deg)', opacity: 1, offset: .65, easing: 'ease-in' },
+      { transform: 'translate(' + x * 1.05 + 'px, ' + (y + 45) + 'px) rotate(' + turn * 1.2 + 'deg)', opacity: 0 },
+    ], 900 + Math.random() * 200).finished.then(() => bit.remove(), () => bit.remove())
+  }
+}))
+
+/* The pause button: its label says what a press does */
+all('.pause', (b) => {
+  const say = () => { b.textContent = page.hasAttribute('data-moves') ? 'Pause motion' : 'Play motion' }
+  b.hidden = false
+  say()
+  b.addEventListener('click', () => {
+    const on = page.toggleAttribute('data-moves')
+    page.removeAttribute('data-enters')
+    all('[data-once][data-seen]', (el) => el.setAttribute('data-done', ''))         // finished, whatever comes
+    try { localStorage.setItem('motion', on ? 'on' : 'off') } catch (e) {}
+    say()
+  })
+})
+page.setAttribute('data-ready', '')
+</script>
+</body>
+</html>

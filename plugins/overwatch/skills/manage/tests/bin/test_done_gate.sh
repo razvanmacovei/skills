@@ -1,0 +1,29 @@
+#!/bin/bash
+# done-gate.sh: a merge is live when it is an ancestor of the sha in the newest notify.log LIVE line for that repo
+# (new `LIVE <repo> <sha>` form and the older `LIVE (job <sha>)` / `LIVE: ui <sha>` forms with short names).
+. "$(dirname "$0")/lib.sh"
+export OW_DONE_GATE_NO_FETCH=1
+R="$T/shop-jobs"; mkdir -p "$R"
+g() { git -C "$R" -c user.email=t@t -c user.name=t "$@"; }
+g init -q; g commit -q --allow-empty -m one; A=$(g rev-parse HEAD)
+g commit -q --allow-empty -m two; B=$(g rev-parse HEAD)
+g commit -q --allow-empty -m three; C=$(g rev-parse HEAD)
+: > "$OW_STATE/notify.log"
+out=$("$BIN/done-gate.sh" shop-jobs "${B:0:9}"); rc=$?
+eq "no LIVE line: exit 3" "$rc" 3; has "no LIVE line: reason" "$out" "no LIVE line for shop-jobs"
+echo "- 2026-10-28 08:45 08:45 deploy #10483 LIVE (job ${A:0:7}). note" >> "$OW_STATE/notify.log"
+out=$("$BIN/done-gate.sh" shop-jobs "${B:0:9}"); rc=$?
+eq "older live (legacy form): exit 3" "$rc" 3; has "not ancestor reason" "$out" "not an ancestor of the live ${A:0:7}"
+out=$("$BIN/done-gate.sh" shop-jobs "${A:0:7}"); rc=$?
+eq "same sha live: exit 0" "$rc" 0; has "ok line" "$out" "LIVE-OK shop-jobs ${A:0:7}"
+echo "- 2026-10-28 11:00 LIVE shop-jobs ${C:0:7} deploy #10490" >> "$OW_STATE/notify.log"
+echo "- 2026-10-28 11:01 LIVE shop-ui abcdef1 deploy #10490" >> "$OW_STATE/notify.log"
+out=$("$BIN/done-gate.sh" shop-jobs "$B"); rc=$?
+eq "newer live line (new form) contains the merge: exit 0" "$rc" 0; has "uses newest" "$out" "is in the live ${C:0:7}"
+echo "- 2026-10-28 11:05 deploy #10491 LIVE: job ${A:0:7} (rollback)" >> "$OW_STATE/notify.log"
+out=$("$BIN/done-gate.sh" shop-jobs "$B"); eq "newest line wins (rollback): exit 3" "$?" 3
+out=$("$BIN/done-gate.sh" shop-jobs 1234567); rc=$?
+eq "unknown merge sha: exit 3" "$rc" 3; has "unknown sha reason" "$out" "commit 1234567 not found"
+out=$("$BIN/done-gate.sh" shop-api "$B"); eq "no checkout: exit 3" "$?" 3
+out=$("$BIN/done-gate.sh" shop-jobs nothex 2>&1); eq "bad sha: usage" "$?" 2
+done_

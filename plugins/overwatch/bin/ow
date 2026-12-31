@@ -1,0 +1,63 @@
+#!/bin/bash
+# ow <command> [args...]: every command of the overwatch pool. `ow help` lists them. Inside Claude Code it is on PATH
+# through the plugin; `ow link` puts it into ~/.local/bin for a terminal.
+_self="$0"
+while [ -L "$_self" ]; do
+  _t="$(readlink "$_self")"
+  case "$_t" in /*) _self="$_t" ;; *) _self="$(dirname "$_self")/$_t" ;; esac
+done
+ROOT="$(cd "$(dirname "$_self")/.." && pwd)"
+SKILL="$ROOT/skills/manage"
+BIN="$SKILL/bin"
+
+usage() {
+  cat <<'EOF'
+usage: ow <command> [args...]
+
+  set up      doctor, init <folder>, link, paths
+  run         up, down, status, manager start|stop|restart|status|attach|logs
+  the pool    pass [--delta], sessions, capacity, events <name> [N], spawn "<row>", retire <name>, overlap
+  the books   ledger-edit, ledger-set, state-edit, state-append, notify, wrapup, sweep, propose, settings-set, metrics
+  proof       done-gate <repo> <sha>, devapi METHOD /path [json|@file], trust-check <folder>
+
+The manager: /overwatch:manage in Claude Code, or `ow manager start`. Pages: skills/manage/reference.
+EOF
+}
+
+cmd="${1:-help}"
+[ $# -gt 0 ] && shift
+case "$cmd" in
+  help|-h|--help) usage ;;
+  paths)
+    . "$BIN/common.sh"
+    printf 'workspace  %s\nstate      %s\nconfig     %s\nskill      %s\nconsole    %s\n' \
+      "$OW_WORKSPACE" "$OW_STATE" "$OW_CONFIG" "$SKILL" "${OW_UI_DIR:-$ROOT/console}" ;;
+  link)
+    mkdir -p "$HOME/.local/bin"
+    to="$HOME/.local/bin/ow"
+    if [ -e "$to" ] && ! grep -q 'written by: ow link' "$to"; then echo "$to exists and is not ours; left alone"; exit 1; fi
+    cat > "$to" <<EOF
+#!/bin/bash
+# written by: ow link. Runs the ow of the installed overwatch plugin, whatever its version.
+P=\$(python3 -I -c 'import json, os
+try:
+    plugins = json.load(open(os.path.expanduser("~/.claude/plugins/installed_plugins.json"))).get("plugins", {})
+except (OSError, ValueError):
+    plugins = {}
+for key, rows in plugins.items():
+    if key.split("@")[0] == "overwatch" and rows:
+        print(rows[0]["installPath"]); break')
+[ -x "\$P/bin/ow" ] || P="$ROOT"
+exec "\$P/bin/ow" "\$@"
+EOF
+    chmod +x "$to"
+    echo "wrote $to"
+    case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) echo "add $HOME/.local/bin to your PATH" ;; esac ;;
+  up|down) exec "$BIN/overwatch-up" "$cmd" "$@" ;;
+  status) exec "$BIN/overwatch-up" status "$@" ;;
+  manager) exec "$BIN/overwatch-manager" "$@" ;;
+  render) exec "$BIN/render-ledger.sh" "$@" ;;
+  *)
+    if [[ "$cmd" =~ ^[a-z-]+$ ]] && [ -f "$BIN/$cmd.sh" ]; then exec "$BIN/$cmd.sh" "$@"; fi
+    echo "ow: unknown command $cmd" >&2; usage >&2; exit 2 ;;
+esac
