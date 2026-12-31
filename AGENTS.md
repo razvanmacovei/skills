@@ -10,7 +10,7 @@ plugins/overwatch/skills/     links to ../../../skills/<name>; manage and setup 
 .claude-plugin/marketplace.json
 check.py                      the checks of this repository
 CHANGELOG.md                  what changed for the people who use this
-.github/workflows/tests.yml   all tests, on every push to main and every pull request
+.github/workflows/tests.yml   all tests, on every push to main and every pull request; then the release
 ```
 
 ## Somebody asks you to install this
@@ -31,7 +31,7 @@ CHANGELOG.md                  what changed for the people who use this
 - `skills/ui/theme.css` is tried in a fresh shadcn/ui project after a change: both themes, a touch screen, contrast measured.
 - Working files (`scenes.html`, `page.html`) stay one file each, without a framework and without a request to the network. After a change open them: both themes, 390 px, reduced motion, scripts off, console clean.
 - A new skill: a folder in `skills/`, a link in `plugins/overwatch/skills/`, a row in the README.
-- Raise `version` in `plugins/overwatch/.claude-plugin/plugin.json`, or nobody gets the update. Say in `CHANGELOG.md` what changes for the people who use it, under the same number: `check.py` compares the two.
+- Raise `version` in `plugins/overwatch/.claude-plugin/plugin.json`, or nobody gets the update. Say in `CHANGELOG.md` what changes for the people who use it, under the same number: `check.py` compares the two, and after green tests on main GitHub makes the release from them.
 
 ## Tests
 

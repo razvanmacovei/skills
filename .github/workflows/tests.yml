@@ -57,3 +57,30 @@ jobs:
       - name: Pool
         working-directory: plugins/overwatch
         run: bash skills/manage/bin/run-tests.sh
+
+  # a new number in plugin.json becomes a release, with its part of the changelog
+  release:
+    name: release
+    needs: [linux, mac]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Release the version when it has none yet
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          version=$(jq -r .version plugins/overwatch/.claude-plugin/plugin.json)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "not a version: $version"; exit 1; }
+          if gh api "repos/$GH_REPO/releases" --paginate --jq '.[].tag_name' | grep -qxF "v$version"; then
+            echo "v$version is released already"; exit 0
+          fi
+          awk -v v="$version" '/^## /{on = ($2 == v); next} on' CHANGELOG.md > notes.md
+          grep -q '[^[:space:]]' notes.md || { echo "nothing in CHANGELOG.md for $version"; exit 1; }
+          gh release create "v$version" --target "$GITHUB_SHA" --title "v$version" --notes-file notes.md

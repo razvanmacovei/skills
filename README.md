@@ -156,10 +156,11 @@ How the parts fit, and how to remove them again: [plugins/overwatch](plugins/ove
 
 ## Update
 
-- **Plugin**: `claude plugin update overwatch@razvanmacovei`
-- **Copied skills**: `npx skills update`
+- **Plugin, by itself**: type `/plugin` in Claude Code, open **Marketplaces**, choose `razvanmacovei` and turn on auto-update. It is off until you do.
+- **Plugin, by hand**: `claude plugin update overwatch@razvanmacovei`
+- **Copied skills**: `npx skills update`. They never update by themselves.
 
-What changed is in [CHANGELOG.md](CHANGELOG.md).
+Every version is a [release](https://github.com/razvanmacovei/skills/releases) that says what changed. To hear of new ones, choose **Watch**, **Custom**, **Releases** on GitHub. The whole list is in [CHANGELOG.md](CHANGELOG.md).
 
 ## Thanks
 
