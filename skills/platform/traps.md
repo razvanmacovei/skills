@@ -41,7 +41,7 @@ Write the checks and the expected results down before the work. A check that can
 | A string is not in the binary, although the code is. | Compilers cut short constants into instructions, and joined strings are built at runtime. | Search for the full commit hash, and compare with a binary that lacks the change. |
 | "Before" shows the state after. | The timestamp was printed locally, the value was read seconds later over the network. | Take time and value in one command on the measured machine. |
 | A fault is "cluster wide", or "only here". | The observer runs on the broken node, together with everything it measures. | The same probe at the same time from each node. |
-| A half-finished rollout looks like a defect. | It was read during the change. | Read again when it has settled, before you write the ticket. |
+| A half-finished rollout looks like a defect. | It was read during the change. | Read again when it has settled, before you report it. |
 | The build information is right and the old code runs. | It is read from the checkout, or answered by another service behind the same address. | Ask the process itself, and check the name of the service in the answer. |
 | `RestartCount` is 0 after a restart. | It counts only restarts by the runtime, not a stop and start or a new container. | Read the start time. |
 | A command of the forge talks about another project. | It takes the repository from the current folder. | Give the repository explicitly and print the link with the result. |

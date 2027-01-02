@@ -2,6 +2,31 @@
 
 What changes for somebody who uses the skills or the plugin. The numbers are the versions of the `overwatch` plugin, the newest first. A skill copied alone has no number: go by the date.
 
+## 1.3.0 (2027-01-02)
+
+What you may notice after the update:
+
+- **Skills and rules no longer speak of tickets.** Work is a request, a change or a task. `look` takes `tasks` instead of `tickets`, each with a `text`, a `file` or a GitHub `issue`. Only the pool can still be connected to a tracker.
+- **A small code change is done when it was seen working**, not when its checks are green. Documents, tests and CI alone still need only the checks.
+- **Descriptions begin with when to use a skill**, so that the words survive when Claude Code shortens the list.
+
+Added:
+
+- **work**: what to do between the merge and the proof, a second look after ten minutes, and what to do when a release goes wrong. The pull request says what a revert does not bring back.
+- **proof**: a page for apps on a phone, `mobile.md`.
+- **platform**: releases to an app store, tests that come and go, and a search for secrets before a push.
+- **backend**: webhooks.
+- **landing**: the head of the page is part of the proof.
+- Money or messages going out and a store release now make a change risky.
+
+Repaired:
+
+- **review**: a critical finding can no longer be turned into a nit. What the corrector makes smaller is listed in `lowered`, with the reason.
+- **ship**: a risky change with repairs is read once more as a whole before the push.
+- **"Is it live?"** goes to the skill `proof`. Before, it could end at the workflow `prove`, which refuses production.
+- **Hook for tokens**: also knows live keys of Stripe, webhook secrets, Supabase keys and temporary AWS keys.
+- **Pool**: `ow done-gate` takes only a clean `LIVE <repo> <sha> deploy #<pr>` line, or an older documented form, as proof. "NOT LIVE", or a remark on the line, is a no, and the line is shown as the reason.
+
 ## 1.2.6 (2026-12-31)
 
 - **work**: a vague wish becomes a clear request first. The agent finds out what it can. A small one it builds and says what it assumed; otherwise it sends one message with the open questions, a recommended answer to each, and what is not part of it.

@@ -1,6 +1,6 @@
 ---
 name: tune
-description: "Makes Claude Code itself lean and fast: finds plugins, skills, MCP servers, hooks and instructions that only cost context, turns them off after a yes, and sets model, effort, permissions and a short CLAUDE.md. Use when Claude Code feels slow or confused, after installing many things, on a new machine, or for a monthly check."
+description: "Use when Claude Code feels slow or confused, on a new machine or for a monthly check: finds plugins, skills, servers, hooks and rules that only cost context, and turns them off after a yes."
 ---
 
 # Tune Claude Code

@@ -24,10 +24,11 @@ CHANGELOG.md                  what changed for the people who use this
 - **One place per rule.** Before you add one, search all skills for it. Correct the old sentence instead of adding a second.
 - **Short.** A SKILL.md has what is needed every time, on about two pages. The rest goes into a file beside it, with a line that says when to open it. Take something out when you put something in.
 - A rule says what to do and why, in plain words. No capitals for emphasis, no "you must", no history of how the rule came to be.
-- **The description decides whether a skill is loaded**: what it does, then "Use when" with the words people really type. At most 500 characters.
+- **The description decides whether a skill is loaded**: it begins with "Use", then the words people really type, then what the skill does. Claude Code cuts the list after about 75 characters when many skills are installed, so the strongest words come first. At most 250 characters.
 - `## Short list` in `ui`, `ux`, `landing`, `backend` and `platform` is read by the hook and shown at the first edit of a matching file. Keep the heading, and five to ten lines.
 - Skills call each other by name, "the `motion` skill", never by path and never with the prefix of the plugin: they have to work alone.
-- Examples are invented: a parcel service, a workshop, a shop. No real company, person, customer, host or ticket. Nothing copied from others: link to them in [CREDITS.md](CREDITS.md).
+- Examples are invented: a parcel service, a workshop, a shop. No real company, person, customer or host. Nothing copied from others: link to them in [CREDITS.md](CREDITS.md).
+- **Generic.** A skill knows nothing of a tracker, its tickets or the process of one team. Work is a request, a change or a task. Only the pool can be connected to a tracker, and that is a setting.
 - `skills/ui/theme.css` is tried in a fresh shadcn/ui project after a change: both themes, a touch screen, contrast measured.
 - Working files (`scenes.html`, `page.html`) stay one file each, without a framework and without a request to the network. After a change open them: both themes, 390 px, reduced motion, scripts off, console clean.
 - A new skill: a folder in `skills/`, a link in `plugins/overwatch/skills/`, a row in the README.

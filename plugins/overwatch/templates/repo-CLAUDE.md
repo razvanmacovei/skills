@@ -10,6 +10,7 @@ The checks that run on a laptop, in this order:
 ```
 [lint of the touched files]
 [tests of the touched package]
+[secrets in the new commits, where gitleaks is installed: git rev-parse --verify --quiet origin/<default branch> && gitleaks git --log-opts="origin/<default branch>..HEAD"]
 ```
 CI runs the rest: [the lane that decides, and what it does not cover].
 

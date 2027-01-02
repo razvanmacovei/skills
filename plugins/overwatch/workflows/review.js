@@ -13,7 +13,7 @@ export const meta = {
 //     base?,           default the default branch of the remote
 //     intent,          what it should do, in one or two sentences
 //     acceptance?: [], points that must hold
-//     risky? }]        over 600 lines, migration, access, delete, lock, the interface of another service: two reviewers
+//     risky? }]        over 600 lines, migration, access, delete, lock, money or messages going out, a store release, the interface of another service: two reviewers
 //   screens?: [{       up to 6
 //     key, url, how,   where it runs; how to get in, in words
 //     look_at,         what changed, or a list of steps, or "advise" plus the complaint of the owner
@@ -66,13 +66,15 @@ const pointsOf = (answers, acceptance) => [
     if (!no && rows.some(r => r.holds === 'only_live' || r.holds === 'yes' && filled(r.proof))) return []
     return [{ severity: 'warning', kind: 'acceptance', what: (no ? 'does not hold: ' : 'nobody showed that it holds: ') + point, reached: no ? no.proof : '' }]
   }),
+  // a no to a point that is not on the list is an objection all the same
+  ...answers.flatMap(a => a.acceptance).filter(r => r.holds === 'no' && !(r.n >= 1 && r.n <= acceptance.length)).map(r => ({ severity: 'warning', kind: 'acceptance', what: 'does not hold: ' + (r.proof || 'a point the reviewer did not name'), reached: r.proof })),
 ].map((p, i) => ({ id: 'P' + (i + 1), ...p }))
 const liveOf = (answers, acceptance) => [...new Set([...answers.flatMap(a => a.live), ...acceptance.filter((point, i) => answers.some(a => a.acceptance.some(r => r.n === i + 1 && r.holds === 'only_live')))])]
 const numbered = points => points.map((p, i) => (i + 1) + '. ' + p).join('; ')
 const HALVES = ['\nTwo reviewers read this change. Your half: missed states, other paths, wrong refusals, the proof, and every acceptance point.',
   '\nTwo reviewers read this change. Your half: what other programs read, two things at once, access and stored data. The other one answers the acceptance points.']
 // no file opened, or a complaint without a single point: that reviewer is asked once more
-const usable = a => !!a && a.read.length > 0 && !(a.verdict === 'fix_first' && !pointsOf([a], []).length && !a.acceptance.some(r => r.holds === 'no'))
+const usable = a => !!a && a.read.length > 0 && !(a.verdict === 'fix_first' && !pointsOf([a], []).length)
 const readChange = async (key, prompt, risky) => {
   const halves = risky ? HALVES : [''], heard = []
   const answers = await parallel(halves.map((half, i) => async () => {
@@ -114,23 +116,26 @@ const head = c => quoted(A) + 'Change ' + c.key + ': ' + place(c) + '.\nIt shoul
 
 const FINDING = REVIEW.properties.findings.items.properties
 const SORTED = shape({
-  stands: many({ ids: { ...strings, description: 'the points this one stands for; empty for one you add' }, ...FINDING }),
+  stands: many({ ids: { ...strings, description: 'the points this one stands for; empty for one you add' }, lowered: { ...string, description: 'why it is less severe than a point it stands for; left out when it is not' }, ...FINDING }, 'lowered'),
   refuted: many({ id: string, by: { ...string, description: 'the line that refutes it' } }),
 })
 const change = async c => {
   const { answers, lost } = await readChange(c.key, head(c), c.risky)
   if (!answers.length) return { key: c.key, open: [], verdict: 'not_reviewed', why: lost }
   const points = pointsOf(answers, lost ? [] : c.acceptance || [])
-  let left = points, refuted = []
+  let left = points, refuted = [], lowered = []
   // much to sort, two voices, or something nobody reread: one more agent opens the code behind each point
   if (points.filter(p => !isNit(p)).length >= 4 || answers.length > 1 && points.length > 1 || points.some(p => !p.kind && !isNit(p) && !filled(p.quote))) {
-    const s = await start('correct:' + c.key, 'Correct', 'opus', SORTED, head(c) + 'Sort these review points. Visit the code of every one. Several may be one defect: join them. Some are wrong: refute those with the line that shows it. Severity is how much a user or an operator suffers. Repairs must be concrete. If the neighbouring lines hide one more defect, add it.\n'
+    const s = await start('correct:' + c.key, 'Correct', 'opus', SORTED, head(c) + 'Sort these review points. Visit the code of every one. Several may be one defect: join them. Some are wrong: refute those with the line that shows it. Severity is how much a user or an operator suffers. Lower one only with a reason, in lowered; a critical point never becomes a nit, refute it or leave it. Repairs must be concrete. If the neighbouring lines hide one more defect, add it.\n'
       + 'Output: stands for the defects that are real, each with the ids it covers, and refuted for the wrong ones. Whatever you mention in neither list simply remains open.\n' + JSON.stringify(points), { effort: 'high' })
     if (s) {
       const by = new Map(s.refuted.filter(r => filled(r.by)).map(r => [r.id, r.by]))
-      // a nit may stand for a finding, but it settles no uncovered path and no acceptance point
-      const settled = p => by.has(p.id) || s.stands.some(f => f.ids.includes(p.id) && !(p.kind && isNit(f)))
-      left = [...s.stands.map(({ ids, ...f }) => ({ ...f, sure: f.sure && filled(f.quote) })), ...points.filter(p => !settled(p))]
+      // less severe only with a reason; a nit never settles a critical finding, an uncovered path or an acceptance point
+      const rank = p => ['nit', 'warning', 'critical'].indexOf(p.severity)
+      const settles = (f, p) => f.ids.includes(p.id) && (rank(f) >= rank(p) || filled(f.lowered) && !(isNit(f) && (p.kind || p.severity === 'critical')))
+      const settled = p => by.has(p.id) || s.stands.some(f => settles(f, p))
+      lowered = points.filter(p => !by.has(p.id)).flatMap(p => s.stands.filter(f => settles(f, p) && rank(f) < rank(p)).map(f => ({ what: p.what, from: p.severity, to: f.severity, why: f.lowered })))
+      left = [...s.stands.map(({ ids, lowered, ...f }) => ({ ...f, sure: f.sure && filled(f.quote) })), ...points.filter(p => !settled(p))]
       refuted = points.filter(p => by.has(p.id)).map(p => ({ what: p.what, by: by.get(p.id) }))
     }
   }
@@ -138,7 +143,7 @@ const change = async c => {
   const onlyLive = liveOf(answers.map(a => ({ ...a, live: [] })), c.acceptance || [])
   // computed from the open points: what the reviewer calls it does not count
   const verdict = lost ? 'not_reviewed' : open.length ? 'fix_first' : onlyLive.length || live.length && answers.some(a => a.verdict !== 'safe') ? 'needs_live' : 'safe'
-  return { key: c.key, verdict, why: lost, summary: answers.map(a => a.summary).join(' '), open, nits: left.filter(isNit).map(p => p.file + ':' + p.line + ' ' + p.what), refuted, live,
+  return { key: c.key, verdict, why: lost, summary: answers.map(a => a.summary).join(' '), open, nits: left.filter(isNit).map(p => p.file + ':' + p.line + ' ' + p.what), refuted, lowered, live,
     harmless_paths: answers.flatMap(a => a.paths).filter(p => !p.covered && !filled(p.harm)).map(p => p.rule + ' at ' + p.place), read: [...new Set(answers.flatMap(a => a.read))], touches: [...new Set(answers.flatMap(a => a.touches))] }
 }
 

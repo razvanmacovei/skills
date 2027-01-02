@@ -68,4 +68,5 @@ playwright-cli -s=shop1 close
 - Element references expire with every render, so call `snapshot` again after an action. Wait until something appears, not for a number of seconds.
 - In a Storybook, `<base>/index.json` lists the ids and `<base>/iframe.html?id=<id>&viewMode=story` shows a single one. It has to be the Storybook of the code under review. If you must launch it, pick an unused port and shut it down afterwards. A component without its page around it says nothing about widths.
 - Light and dark files that are identical byte for byte (`cmp`) prove that the switch did nothing. Try the theme control of the product.
+- A native app has no browser. Take its pictures from the simulator or the phone, as the page mobile.md of the `proof` skill says; without one it is `not_walked`.
 - Before pressing delete or reset, read in the code what it will do. Close only your own session. Delete a stored sign-in when you finish, and commit no pictures.

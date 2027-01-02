@@ -23,4 +23,4 @@ named, how a service says which commit it runs, what is allowed to fail once. `o
 5. Ask the running services, all replicas, which commit they run. Expect a short time of 503 after a restart.
    For a user interface compare the served file with the build.
 6. `ow notify "LIVE <repo> <sha7> deploy #<pr>"` for each repository, with the commit the service reported:
-   `ow done-gate` reads these lines. Then DEPLOYED to the manager and LOCK-RELEASE.
+   `ow done-gate` reads these lines, and a remark on one makes it a no. Then DEPLOYED to the manager and LOCK-RELEASE.

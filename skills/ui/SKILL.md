@@ -1,6 +1,6 @@
 ---
 name: ui
-description: "How a product interface looks, built on shadcn/ui: components, theme, layout, spacing, type, colour, both themes, and how a screen is proven with pictures. Use when you build, restyle or polish a console, dashboard, app or settings screen, set up or theme shadcn/ui, start the look of a new product, or when a screen looks generated or feels off. For flows, states and words use the ux skill, for public pages landing."
+description: "Use to build, restyle or polish an app screen, dashboard or settings page, or when it looks generated: components, theme, spacing, type, colour, on shadcn/ui. Behaviour is in ux, public pages in landing."
 ---
 
 # How a product looks
@@ -59,7 +59,8 @@ Green tests, lint and a build do not prove a screen. They miss an icon that lies
 3. **The widths.** 1440 and 1200 px with the navigation open, tables once more at 1000, phones at 390 if anybody uses the product there. Judge width only inside the full page frame.
 4. **Open every picture** and write one line about what it shows. An accessibility tree cannot see overlap, and an empty state can be the loading state caught early.
 5. **Use it once.** Finish the task from a fresh load with the mouse and once with the keyboard, submit with a double click, open the deep link in a new tab, and reload to see that the value stays.
-6. **Name what stayed unseen**, and why.
+6. **A native app** is proven on a simulator or a phone: the `proof` skill has a page for it, mobile.md.
+7. **Name what stayed unseen**, and why.
 
 What a test has to catch:
 

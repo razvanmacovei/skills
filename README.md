@@ -39,9 +39,9 @@ The six steps of the picture. A small fix passes through them in minutes, a risk
 
 *You:* merge it, or say once who may.
 
-### 5. Prove
+### 5. Release and prove
 
-**Merged is not live, and live is not working.** Once the new version is put where people use it, the agent asks the running service which version it has, then tries everything you asked for, the way a user would. The skill [`proof`](skills/proof/SKILL.md) holds the method. In production it only looks, unless you say yes to a command.
+**Merged is not live, and live is not working.** Once the new version is put where people use it, the agent asks the running service which version it has, then tries everything you asked for, the way a user would. The skill [`proof`](skills/proof/SKILL.md) holds the method. About ten minutes later it looks again, and when something is wrong it goes back or repairs it, as agreed with you before. In production it only looks, unless you say yes to a command.
 
 *You:* say where it runs, and read the result: pass, fail, blocked (it could not be reached) or not testable (no try can show it), each with what was seen.
 
@@ -115,7 +115,7 @@ All of them load by themselves when they fit, except `dream`, which you type.
 **Ship and prove**
 
 - **[work](skills/work/SKILL.md)**: the road of a change: judge, build, review, pull request, prove, close.
-- **[proof](skills/proof/SKILL.md)**: is it live, and does it work? A check that would look different if it did not.
+- **[proof](skills/proof/SKILL.md)**: is it live, and does it work, on a server or on a phone? A check that would look different if it did not.
 
 **Screens and pages**
 
@@ -160,7 +160,7 @@ How the parts fit, and how to remove them again: [plugins/overwatch](plugins/ove
 - **Plugin, by hand**: `claude plugin update overwatch@razvanmacovei`
 - **Copied skills**: `npx skills update`. They never update by themselves.
 
-Every version is a [release](https://github.com/razvanmacovei/skills/releases) that says what changed. To hear of new ones, choose **Watch**, **Custom**, **Releases** on GitHub. The whole list is in [CHANGELOG.md](CHANGELOG.md).
+Every version since 1.2.5 is a [release](https://github.com/razvanmacovei/skills/releases) that says what changed. To hear of new ones, choose **Watch**, **Custom**, **Releases** on GitHub. The whole list is in [CHANGELOG.md](CHANGELOG.md).
 
 ## Thanks
 

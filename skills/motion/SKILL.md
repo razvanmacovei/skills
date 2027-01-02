@@ -1,6 +1,6 @@
 ---
 name: motion
-description: "Whether, how and how long something moves on a web page or in an app: entrances, figures that play, scenes tied to the scroll, product demos, assistant states, press and hover, gestures. Use when you add, change, judge or remove an animation or a transition, or when something moves too much or feels cheap."
+description: "Use to add, change, judge or remove an animation, transition or gesture, or when something moves too much or feels cheap: what moves, how and how long, with pieces to copy."
 ---
 
 # Motion

@@ -9,9 +9,9 @@ on:
 permissions:
   contents: read
 
-# a newer push makes the older run pointless
+# a newer push to a pull request makes the older run pointless; on main every run finishes, since it makes a release
 concurrency:
-  group: tests-${{ github.ref }}
+  group: tests-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: true
 
 env:

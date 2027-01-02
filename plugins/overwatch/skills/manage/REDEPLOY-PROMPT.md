@@ -29,7 +29,7 @@ Rules:
    after the merge they wait for the next deploy.
 4. When the deploy is through, ask the running services which commit they run. For each repo run
    `ow notify "LIVE <repo> <sha7> deploy #<pr>"` (repo = the folder name, sha = what the service
-   itself reported). Then send DEPLOYED <repo> <sha7> for each to the manager, and journal.
+   itself reported). Nothing else on that line: with a remark it is no proof. Then send DEPLOYED <repo> <sha7> for each to the manager, and journal.
 5. If the deploy fails twice or an image is missing: journal, send PARKED redeploy: <why>, end.
 6. Waiting for CI is one background command that exits when the condition holds.
 7. When done: remove your worktree, finish the journal, send DONE redeploy: <one line>.

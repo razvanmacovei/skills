@@ -80,7 +80,7 @@ const SORTED = shape({
 const sort = (p, word, more) => start(word + ':' + p.key, 'Sort', 'sonnet', SORTED, head(p) + 'Say what stands between this pull request and its merge. Change nothing.\n'
   + '1. gh pr view: author, state, merge state. Does it conflict with the base?\n'
   + '2. If the merge queue dropped it, open the last merge_group run it was part of. left_queue gets the reason, and a check that failed in that run is listed like any other.\n'
-  + '3. gh pr checks: every check goes into passed or into others. Read the log of each red one. caused: the change is to blame. red_before: the identical failure shows up without this change, in the latest run of the base or in two other pull requests, and proof links to it. running: unfinished, do not wait for it.\n'
+  + '3. gh pr checks: every check goes into passed or into others. Read the log of each red one. caused: the change is to blame. red_before: the identical failure shows up without this change, in a recent run of the base or in two other pull requests, and proof links to it. running: unfinished, do not wait for it.\n'
   + 'Red for everybody, says the owner: ' + (known.join(', ') || 'nothing named') + more)
 const unproven = s => s.others.filter(c => c.state === 'red_before' && !known.includes(c.check) && !/^https?:\/\//.test(c.proof.trim()))
 const REPAIRED = shape({ status: oneOf('ready', 'nothing_to_do', 'blocked'), why: string, commits: strings, conflicts: many({ file: string, how: string }), weakened: { ...strings, description: 'tests, limits, baselines and suppressions you touched' }, head: string, gate: GATE_ROWS })

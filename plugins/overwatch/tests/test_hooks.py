@@ -96,6 +96,10 @@ class Hooks(unittest.TestCase):
     def test_a_token_in_a_command_is_stopped(self):
         token = "ghp_" + "a1B2" * 9
         self.assertTrue(self.denied("curl -H 'Authorization: Bearer " + token + "' https://example.com"))
+        for token in ("sk_" + "live_" + "a1B2" * 6, "rk_" + "live_" + "a1B2" * 6, "whsec_" + "a1B2" * 8, "sb_" + "secret_" + "a1B2" * 6, "sbp_" + "a1b2" * 10, "ASIA" + "A1B2" * 4):
+            self.assertTrue(self.denied("export KEY=" + token), token[:8])
+        for c in ("grep -rn sk_live_ src", "echo sk_live_your_key_here", "echo sb_secret_your_service_role_key_here", "echo sb_secret_xxxxxxxxxxxxxxxxxxxx", "echo sk_live_xxxxxxxxxxxxxxxxxxxx", "echo whsec_xxxxxxxxxxxxxxxxxxxxxxxxxxxx", "stripe listen --api-key \"$KEY\""):
+            self.assertFalse(self.denied(c), c)
         self.assertFalse(self.denied("curl -H @header.txt https://example.com"))
         self.assertFalse(self.denied("grep -rn ghp_ src"))
 

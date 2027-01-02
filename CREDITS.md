@@ -4,6 +4,7 @@ The texts and the code here are written for this repository. They stand on work 
 
 - `motion`: the question how often something is seen, and what motion is for, from Emil Kowalski.
 - `work`: the order in which a hidden defect is hunted, and questions that come with an answer, from Matt Pocock.
+- `work`: the second look ten minutes after a release, and a last reading of the whole change after repairs, from [gstack](https://github.com/garrytan/gstack) by Garry Tan (MIT), which also measures what its skills are worth.
 - `ui`: nested radii, the outline of an image and optical alignment from make-interfaces-feel-better; the signs of a generated page from unslop, changed and shortened (CC BY 4.0).
 
 | Set | By | Licence | What to take from it | Install |
