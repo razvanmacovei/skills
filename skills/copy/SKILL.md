@@ -1,6 +1,6 @@
 ---
 name: copy
-description: "Words for people who do not know the product yet: what it should promise, headlines, landing and pricing pages, buttons, questions and answers, mails, store listings. Use when public text is written, shortened, judged or moved into a new layout, when a page does not convince, or when somebody asks how to describe a product."
+description: "Use to write, shorten or judge public text: headlines, landing pages, pricing, buttons, mails, store listings, or when a page does not convince: what to promise, and how to say it."
 ---
 
 # Words on a public page
@@ -27,7 +27,7 @@ The reader is a stranger with a task of their own. Good text tells them quickly 
 
 Who reads it, and what did they do before this product existed? What do they put in, and what do they get? What does it cost in total? What does it not do? What proof exists, and may it be published? What do people ask support in the first week?
 
-The best sentences are found, not made: read reviews, tickets and sales mails, also those about competitors, and keep the words the readers use for their trouble. Name things as they do, even when the team has a prouder name.
+The best sentences are found, not made: read reviews, support questions and sales mails, also those about competitors, and keep the words the readers use for their trouble. Name things as they do, even when the team has a prouder name.
 
 ## What it promises
 

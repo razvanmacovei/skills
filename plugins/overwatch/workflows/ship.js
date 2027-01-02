@@ -1,7 +1,7 @@
 export const meta = {
   name: 'ship',
   description: 'Builds up to 12 units of work: each in its own worktree, with one fresh review, an answer to every open point, a green gate and one pull request',
-  whenToUse: 'Several tickets or changes to build, or a single one with enough risk for a separate reviewer. A small change is quicker without it.',
+  whenToUse: 'Several changes to build, or a single one with enough risk for a separate reviewer. A small change is quicker without it.',
   phases: [{ title: 'Build' }, { title: 'Review' }, { title: 'Finish' }, { title: 'Push' }],
 }
 
@@ -15,7 +15,7 @@ export const meta = {
 //     owns?: [],       files or folders it changes, from the root of the repository; two units never share one
 //     gate?: [],       commands on top of the gate of the repository
 //     worktree?,       default <repo>/.claude/worktrees/<branch>
-//     light?, risky?,  light: small and mechanical. risky: over 600 lines, migration, access, delete, lock, the interface of another service
+//     light?, risky?,  light: small and mechanical. risky: over 600 lines, migration, access, delete, lock, money or messages going out, a store release, the interface of another service
 //     stop? }]         pr or local; local stops before the push, for a screen the owner wants to see first
 //   stop?, writers?    for all units; how many are built at the same time, default 4
 // ---- common: the same lines in all five scripts, the tests compare them
@@ -165,7 +165,7 @@ const finish = (u, b, open, nits, live) => head(u) + 'The change is built and re
   + '2. Read ' + notes + ' again for lines that begin with ' + u.key + '.\n'
   + '3. Merge the base into the branch, never rebase. ' + gateText(u.gate) + '\n'
   + '4. When a screen changed, open it in both themes, look at the pictures, and put what the owner should open into look_at.\n'
-  + '5. Write the text of the pull request to ' + note(u) + ', the title on the first line. Content: the effect for users, the proof (commands and the end of their output), rejected points with their reason, and what remains to be watched after the deploy.\n'
+  + '5. Write the text of the pull request to ' + note(u) + ', the title on the first line. Content: the effect for users, the proof (commands and the end of their output), rejected points with their reason, what remains to be watched after the deploy, and what a revert does not bring back, if there is such a thing (changed data, messages sent, a published version).\n'
   + 'Do not push: that comes after your answer. live lists what has to be proven on a running system, for a defect first the fault as it was reported.'
 
 const unit = async u => {
@@ -192,6 +192,15 @@ const unit = async u => {
   // the script decides what is finished, from the rows and not from the word ready
   const wrong = f.status === 'blocked' ? f.why || 'blocked without a reason' : gateSays(f, u.gate) || (without.length ? 'open points without an answer: ' + row.unanswered.join('; ') : '')
   if (wrong) return blocked(wrong)
+  // a repair is usually wrong against code it does not show, so a risky change is read once more as a whole
+  if (u.risky && f.answers.some(a => a.answer === 'fixed')) {
+    const last = await readChange(u.key + ':final', head(u) + 'This change was reviewed and then repaired. Read all of it against the base as it stands at commit ' + f.head + ', not only the repairs: what do they break in code, data or the order of a deploy outside the diff?'
+      + (row.rejected.length ? '\nRaised before and rejected, to be raised again only when the reason is wrong: ' + JSON.stringify(row.rejected) : ''), false)
+    const settled = new Set(open.filter(p => answer.get(p.id).answer === 'rejected').map(p => p.what)), still = pointsOf(last.answers, last.lost ? [] : points(u)).filter(p => !isNit(p) && !settled.has(p.what))
+    Object.assign(row, { found: row.found + still.length, unanswered: still.map(words), live: [...new Set([...row.live, ...liveOf(last.answers, points(u))])] })
+    if (last.lost) return blocked('the last reading after the repairs: ' + last.lost + ', so nothing was pushed')
+    if (still.length) return blocked('the last reading after the repairs found: ' + row.unanswered.join('; '))
+  }
   if (stopOf(u) === 'local') return { ...row, status: 'local_ready', why: '' }
   const p = await push(u.key, head(u), f.head, 'Then open one pull request into the base with the text in ' + note(u) + ', its first line is the title; when this branch has one already, update that. pr_url is its link.')
   return { ...row, pr: p.pr, status: p.why ? 'blocked' : 'pr_open', why: p.why }

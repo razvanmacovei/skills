@@ -1,6 +1,6 @@
 ---
 name: platform
-description: Rules for delivery, infrastructure, Kubernetes, CI and environments, with the proof each claim needs. Use when you deploy or roll back, answer "is it live?", read or change a pipeline, write manifests, charts or an operator, rotate a certificate or a secret, upgrade a stateful system, or work on a shared or production environment.
+description: "Use to deploy, roll back or release, and for CI, Kubernetes, Helm, Terraform, secrets, certificates and production: rules for delivery, with the proof each claim needs."
 ---
 
 # Platform
@@ -27,7 +27,7 @@ Open [traps.md](traps.md) when a check is green and the thing does not work, whe
 | Word | Proof | What does not prove it |
 |---|---|---|
 | in a pull request | the link, and the head commit that the remote reports | a local commit, a push whose output nobody read |
-| merged | the commit is an ancestor of the freshly fetched target branch: `git merge-base --is-ancestor <sha> origin/main` | a comment "fixed in ...", a closed ticket, a commit on somebody's branch |
+| merged | the commit is an ancestor of the freshly fetched target branch: `git merge-base --is-ancestor <sha> origin/main` | a comment "fixed in ...", a status set to done, a commit on somebody's branch |
 | on a test environment | each replica reports a commit that contains the change, and the changed behaviour was seen there | a green deploy job, a new tag, a version string that a file supplies |
 | in production | the same, per site: they are often on different versions | "it was in the release" |
 
@@ -60,11 +60,17 @@ Open [traps.md](traps.md) when a check is green and the thing does not work, whe
 5. **Watch the finish.** Done means that the wanted number runs the new version, no old replica is left, the leader has taken its lease, and the changed function was used once. Leave time for the loops that run every few minutes or hours.
 6. **Clean up.** Everything you create for a test carries your prefix and is deleted at the end, with the disks, addresses, DNS names and backups it left. List what stays and why.
 
+**An app in a store** has no quick way back, because people keep the version they have for months.
+
+- The service accepts the oldest app version you still support before the new app is sent in, and after it too.
+- Agree on the way back before you send it: stop a release that goes out in stages, send an update for a fault that is only in the JavaScript, or raise the lowest version the app accepts. That switch has to be in the app before you need it.
+- Before an upload look in the store for a build with that number. Uploading and sending in need the owner's yes, each.
+
 ## CI that tells the truth
 
 - For each green, name the lane and the job that covered the change. Pull request, merge queue, base branch and nightly often run different things, and "skipped" counts as passed for a required check.
 - Read the log for the name of your test: a hand-kept list of names or a build tag can leave it out. A lane that ran nothing, or ran another commit, is also green, often in a few seconds: read the list of steps and the commit in the log.
-- When a check is red, find out which of three it is: your change, red on the base branch as well (compare the last runs there), or the machine (no test failed by name, several unrelated jobs died together, a download broke). Only the third is run again, once, with the reason written down.
+- When a check is red, find out which of four it is: your change; red on the base branch as well (compare the last runs there); the machine (no test failed by name, several unrelated jobs died together, a download broke); or a test that comes and goes. The last needs proof: your change does not reach it, and it failed the same way without your change, in an earlier run or in a loop on the base branch. Without that proof it is your change. Only the last two are run again, once, with the reason written down, and the owner hears of the test.
 - A check that has been red for weeks tells nothing about anything. Repair it or take it out of the required list, and say so: people learn to merge past red.
 - A baseline goes down only, in the change that earns it, measured on the merged tree with the tool and version that CI uses.
 - List the checks with paging, and count the ones that have not finished. "No failures in what I got back" is true for an incomplete page.
@@ -73,8 +79,9 @@ Open [traps.md](traps.md) when a check is green and the thing does not work, whe
 
 ## Secrets and certificates
 
-- A secret has one home, one owner and a date when it ends. Everything else refers to it. In a log or a ticket goes its name.
+- A secret has one home, one owner and a date when it ends. Everything else refers to it. In a log or a message goes its name.
 - Rotate with overlap: accept old and new, move the users, check that nobody uses the old one, remove it. Restart what read it at start.
+- Look for secrets before a push, not after: a scanner such as `gitleaks` over the new commits, and the push protection of the host where it has one.
 - A value that was printed is burned: rotate it, also when "only the build log" saw it.
 - For a certificate check four things from the client's side: the names in it, the whole chain, the end date, and which file the process has loaded. Two directions of a connection have two certificates, and one can expire while the other still works: a client reports in, but calls to it fail. Check both directions, and alert on each.
 - Alert on days left, measured on the served certificate and not on the stored one.

@@ -1,6 +1,6 @@
 ---
 name: proof
-description: "Prove that a change works where it runs: which commit is really there, each point tried like a user would, and every pass doubted. Use after a deploy, before a ticket is called done, and for \"is it live?\", \"does it work?\", \"can we close it?\". Also when a check is green and you do not trust it."
+description: "Use for \"is it live?\", \"does it work?\", \"is it done?\", after a deploy or an app build: which version really runs, each point tried like a user would, every pass doubted."
 ---
 
 # Proof
@@ -11,7 +11,7 @@ For one to three points do it yourself, as below. With the overwatch plugin the 
 
 ## 1. Write the points
 
-Take the acceptance points of the ticket, plus one that repeats the fault exactly as it was reported. Each is a sentence somebody can observe, with a number where there is one: "a second refund of one order is refused with 409 and a reason", not "refunds work".
+Take the points the request asked for, plus one that repeats the fault exactly as it was reported. Each is a sentence somebody can observe, with a number where there is one: "a second refund of one order is refused with 409 and a reason", not "refunds work".
 
 Say for each, before you try it, what you would see if it were broken. If you cannot say it, the point is not testable yet.
 
@@ -19,6 +19,7 @@ Say for each, before you try it, what you would see if it were broken. If you ca
 
 - Read the commit or the image digest from the running service, on every replica and more than once behind a load balancer. A tag, a manifest and a green deploy job say what somebody wanted.
 - `git merge-base --is-ancestor <commit> <running>` after a fetch. After a squash merge the commit on the target branch is a new one.
+- An app on a phone or a simulator answers differently: [mobile.md](mobile.md) says how to read its version, what to try there, and what a simulator cannot show.
 - It is not there, or you got no reading? Stop. Testing an old version proves nothing.
 
 ## 3. Try each point
@@ -56,4 +57,4 @@ One row per point: the point, what was seen, the verdict, the evidence.
 - **BLOCKED**: could not be reached, and why.
 - **NOT TESTABLE**: no run can show it; say what covers it instead.
 
-Everything that is not a PASS keeps the ticket open. Other defects you met become tickets of their own, after a search for a duplicate.
+Everything that is not a PASS is still open, and you say so first. Other defects you met get a line each: what, where, how to see it.

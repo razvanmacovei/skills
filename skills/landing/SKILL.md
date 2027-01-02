@@ -1,6 +1,6 @@
 ---
 name: landing
-description: "Design, build and prove public pages: landing, product, pricing and sign-in pages. Use when a page for visitors is planned, built, redesigned or judged, when it looks generated or like everybody else's, or when an owner wants a page like one they admire."
+description: "Use to design, build or judge a landing, product, pricing or sign-in page, or when one looks like everybody else's: direction, order, layout, figures, proof."
 ---
 
 # Public pages
@@ -98,7 +98,8 @@ Sections follow the questions of a reader. This is the order; the `copy` skill s
 4. Play every movement slowly: the `motion` skill says what to look for.
 5. Chrome, Safari and Firefox, and one real phone in the hand. An engine you could not open is named as not checked.
 6. The console stays clean. Follow all links and anchors. Submit each form on a preview, never on the live site.
-7. Hand over the address, a list of what moves and why, and the ideas you dropped.
+7. Read the head of the deployed page with `curl`, since no picture shows it: one title, one description, `canonical` and `og:url` on the real domain, `og:image` as a full address that answers 200, an icon, structured data that parses, and no `noindex` left over from the preview.
+8. Hand over the address, a list of what moves and why, and the ideas you dropped.
 
 Then let fresh eyes walk it: an agent that has not seen the code and gets only the address and the questions of the table above.
 

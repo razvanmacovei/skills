@@ -1,6 +1,6 @@
 ---
 name: backend
-description: Rules for changing services, APIs, jobs and databases so that the change holds in every state, for every caller and on every replica. Use when you write or plan server code, change a contract that another service or client reads, write a migration or a backfill, add a background job, or hunt a bug in one of these.
+description: "Use to write or change server code: APIs, services, jobs, webhooks, databases, migrations. Rules that make it hold in every state, for every caller and on every replica."
 ---
 
 # Backend
@@ -11,7 +11,7 @@ Open [traps.md](traps.md) when a value arrives different from what was sent, whe
 
 ## Short list
 
-- Check the ticket against the code of the base branch before you build. It may be fixed already, name the wrong cause, or ask for something that exists under another name.
+- Check the request against the code of the base branch before you build. It may be fixed already, name the wrong cause, or ask for something that exists under another name.
 - Look for every path that reaches the same write: create, edit, clone, restore, bulk, retry, import and each background loop. A guard in one handler leaves the others open.
 - For each value you read, decide what happens when it is missing, empty, zero, still pending, refused, or written by an older version. A read that failed is an error: it never becomes an empty list, a zero or a 404.
 - A field keeps the same JSON type whatever the handler answers, errors and rare cases included. In a patch, absent, null and zero are three different requests.
@@ -24,7 +24,7 @@ Open [traps.md](traps.md) when a value arrives different from what was sent, whe
 
 ## How a change is made
 
-1. **Check the premise.** Open the lines the ticket names, on a freshly fetched base branch, and reproduce the fault or read the path that leads to it. Search for the capability (the route, the setting, the job name), because a function without callers does not prove that the feature is missing. "Fixed in commit X" counts when X is an ancestor of the branch you look at. Done when one sentence names the fault and its line, or says that the ticket is wrong.
+1. **Check the premise.** Open the lines the request names, on a freshly fetched base branch, and reproduce the fault or read the path that leads to it. Search for the capability (the route, the setting, the job name), because a function without callers does not prove that the feature is missing. "Fixed in commit X" counts when X is an ancestor of the branch you look at. Done when one sentence names the fault and its line, or says that the request is wrong.
 2. **List the doors.** Search for the write itself: the table, the client call, the status value. Name each path that reaches it, and say for each whether your change covers it. For a bug, search for the symptom too: the same error code often has a second cause. Put the rule where all doors pass, and extend the door that exists before you build a second one beside it.
 3. **Walk the states.** For each value the change reads:
 
@@ -37,7 +37,7 @@ Open [traps.md](traps.md) when a value arrives different from what was sent, whe
    | written by an older version | Is the new column null on every old row, and what does the code do then? |
    | the process is killed right after | Who picks the work up, and does it start over or go on? |
 
-4. **Write the test that is red.** It enters through the door the user takes, fails for the reason in the ticket, and only then comes the fix.
+4. **Write the test that is red.** It enters through the door the user takes, fails for the reason that was reported, and only then comes the fix.
 5. **Ask about the others.** An older client sends the request without the new field: it keeps its old meaning. During a rollout the old and the new version run side by side on the same rows: neither may write what the other cannot read.
 6. **Follow the value to its last reader.** A new setting is often dead in two places, where it is computed and where the caller throws the result away. The change is done when you have seen the effect at the far end, not when the row is right.
 
@@ -72,6 +72,16 @@ Open [traps.md](traps.md) when a value arrives different from what was sent, whe
 - A queue delivers again after a crash. The handler goes on from what it recorded. State that is captured as "the way back" is captured once, because a second capture records the half-changed state.
 - A round with a limit takes the same first rows every time when they keep failing. Order by the last attempt, push a failed row back with a delay, and count how long the oldest row has waited.
 - One slow object must not hold the round: a time limit per object, then the next one.
+
+## Events from outside
+
+For webhooks of payments, sign-in, subscriptions and the like.
+
+- Check the signature on the raw body, before anything parses it: a body that was read and written again no longer matches. An unsigned request changes nothing.
+- The same event comes twice, late and out of order. Store its id under a unique constraint, and read the current state from the provider instead of trusting the order.
+- Store it, answer, then work. A slow answer counts as a failure, and the provider sends it again.
+- Some events never arrive. A job that compares with the provider finds them.
+- Test four: twice, in reverse order, with a wrong signature, and one that is missing.
 
 ## What is created is given back
 

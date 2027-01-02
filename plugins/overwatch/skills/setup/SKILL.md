@@ -1,6 +1,6 @@
 ---
 name: setup
-description: "Set up overwatch on this machine, check an installation, or explain how its parts fit together: working rules, workflows, the pool of background sessions, the console. Use when somebody has just installed the plugin, asks how to begin or what to configure, or when `ow`, the console, the manager or a worker does not start."
+description: "Use after installing overwatch, to configure or check it, or when `ow`, the console, the manager or a worker does not start: sets it up and explains how its parts fit."
 argument-hint: '[check]'
 metadata:
   internal: true

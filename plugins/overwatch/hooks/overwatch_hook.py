@@ -114,7 +114,7 @@ def edit(d):
 # ---------------------------------------------------------------- commands
 
 TOKEN = re.compile(r"\b(gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,}|glpat-[A-Za-z0-9_-]{18,}|sk-(?:ant-|proj-)?[A-Za-z0-9_-]{32,}"
-                   r"|xox[abprs]-[A-Za-z0-9-]{20,}|AKIA[0-9A-Z]{16}|npm_[A-Za-z0-9]{36}|dop_v1_[a-f0-9]{64}|hf_[A-Za-z0-9]{30,})\b")
+                   r"|xox[abprs]-[A-Za-z0-9-]{20,}|A[KS]IA[0-9A-Z]{16}|[sr]k_live_(?=[A-Za-z]*\d)[A-Za-z0-9]{16,}|whsec_(?=[A-Za-z+/]*\d)[A-Za-z0-9+/]{24,}|sb_secret_[A-Za-z0-9_-]{20,}|sbp_[a-f0-9]{40}|npm_[A-Za-z0-9]{36}|dop_v1_[a-f0-9]{64}|hf_[A-Za-z0-9]{30,})\b")
 SHELL = r"(?:sudo\s+(?:-\S+\s+)*)?(?:\S*/)?(?:env\s+)?(?:ba|z|da|k)?sh\b"
 DECODE = r"base64\s+(?:-\S+\s+)*(?:-d|-D|--decode)\b"
 # an interpreter runs what comes in when it gets no program of its own; with -c, -m, -e or a file the text is only data,

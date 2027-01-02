@@ -1,7 +1,7 @@
 export const meta = {
   name: 'prove',
   description: 'Asks a test environment which commits it runs, tries every point on it, and lets a second agent doubt each result. Refuses production',
-  whenToUse: 'Something was deployed to a test environment and somebody is about to call the ticket done.',
+  whenToUse: 'Something was deployed to a test environment and somebody is about to call it done.',
   phases: [{ title: 'Deployed' }, { title: 'Test' }, { title: 'Doubt' }],
 }
 

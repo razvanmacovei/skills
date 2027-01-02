@@ -1,6 +1,6 @@
 ---
 name: ux
-description: "How a product behaves: flows, states, forms, tables, dialogs, errors, permissions and the words on a screen. Use when you plan, build or judge a screen or a flow in an app, console, dashboard, admin or settings page, when people get lost in one, or when you write interface text. For how it looks use the ui skill."
+description: "Use for flows, forms, tables, dialogs, errors, empty states and words in an app, or when people get lost in it: how a product behaves. Its look is in ui."
 ---
 
 # How a product behaves

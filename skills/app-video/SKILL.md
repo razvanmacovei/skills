@@ -1,6 +1,6 @@
 ---
 name: app-video
-description: "Make a video of an app or a product from code: 3D graphics, big type and drawn screens cut to music, with or without a voice, in Full HD or 4K. Use for a launch film, a feature demo, a teaser, a product tour or an ad, in 16:9, and to change a video made this way."
+description: "Use to make or change a video of an app: launch film, demo, teaser, product tour or ad, in 16:9, up to 4K. Made from code: 3D, big type and drawn screens cut to music."
 ---
 
 # App video

@@ -96,12 +96,12 @@ const allPass = p => ({ results: asked(p).map(k => tested(k)), defects: [], left
 const allSure = p => ({ verdicts: asked(p).map(key => ({ key, verdict: 'confirmed', why: 'saw it' })) })
 const prove = (parts = {}, over = {}) => run('prove', site(over), play({ Deployed: there(), Test: allPass, Doubt: allSure, ...parts }))
 
-const ticket = (key, over = {}) => ({ key, verdict: 'build', shown_by: 'read_in_code', problem: 'p', cause: 'c', evidence: ['a.ts:1'], repo: '/work/shop-api', direction: 'in', size: 'S', recommend: 'r', brief_file: key + '.md', ...over })
-const look = (tickets, parts, more = {}) => run('look', { ask: 'x', dir: '/tmp/job', tickets, ...more }, play(parts))
-const issue = (key, over = {}) => ({ key, issue: 1, ...over })
+const task = (key, over = {}) => ({ key, verdict: 'build', shown_by: 'read_in_code', problem: 'p', cause: 'c', evidence: ['a.ts:1'], repo: '/work/shop-api', direction: 'in', size: 'S', recommend: 'r', brief_file: key + '.md', ...over })
+const look = (tasks, parts, more = {}) => run('look', { ask: 'x', dir: '/tmp/job', tasks, ...more }, play(parts))
+const wish = (key, over = {}) => ({ key, text: 'it is slow', ...over })
 const keysIn = p => [...new Set([...p.matchAll(/"key":"([^"]+)"/g)].map(m => m[1]))]
-const judge = p => ({ tickets: keysIn(p).map(k => ticket(k)) })
-const stands = p => ({ tickets: keysIn(p).map(k => ticket(k, { corrected: 'stands' })) })
+const judge = p => ({ tasks: keysIn(p).map(k => task(k)) })
+const stands = p => ({ tasks: keysIn(p).map(k => task(k, { corrected: 'stands' })) })
 
 // ---------------------------------------------------------------- all five
 
@@ -135,7 +135,7 @@ test('every agent has a model, and none is told to wait for CI', async () => {
     await review([change('A', { risky: true }), change('B')], { Review: reviewed({ findings: many }), Correct: { stands: [], refuted: [] }, Screens: null }, { screens: [{ key: 'S', url: 'u', how: 'h', look_at: 'l' }] }),
     await ship([unit('A', { risky: true }), unit('B', { light: true })], { Review: reviewed({ findings: many }) }),
     await green([entry('A'), entry('J', { pr: undefined, join: ['origin/a'] })]), await prove(),
-    await look([issue('A')], { Read: judge, Reread: stands }), await look([issue('A')], { Read: judge }, { depth: 'scan' }),
+    await look([wish('A')], { Read: judge, Reread: stands }), await look([wish('A')], { Read: judge }, { depth: 'scan' }),
     await run('look', 'why?', play({ Read: { answer: 'a', evidence: ['a.ts:1'], unknown: [] }, Answer: { answer: 'a', proof: ['a.ts:1'], unknown: [], recommend: '' } })),
   ]
   for (const { calls } of all) for (const c of calls) {
@@ -149,7 +149,7 @@ test('every agent has a model, and none is told to wait for CI', async () => {
 })
 
 test('a forgotten placeholder stops the start, code that only looks like one does not', async () => {
-  for (const hole of ['__ASK__', '<ask>', '<dir>/x']) for (const [name, args] of [['look', { ask: hole, dir: '/d', tickets: [issue('A')] }], ['ship', { ask: 'x', dir: '/d', units: [unit('A', { brief: hole })] }],
+  for (const hole of ['__ASK__', '<ask>', '<dir>/x']) for (const [name, args] of [['look', { ask: hole, dir: '/d', tasks: [wish('A')] }], ['ship', { ask: 'x', dir: '/d', units: [unit('A', { brief: hole })] }],
     ['review', { ask: 'x', changes: [change('A', { intent: hole })] }], ['green', { ask: hole, prs: [entry('A')] }], ['prove', site({ ask: hole })]]) await refuses(name, args, /placeholder (__ASK__|<ask>|<dir>)/)
   const { result } = await ship([unit('A', { brief: 'see __init__.py, __DEV__ and the <button> of the form', owns: ['app/__init__.py'] })])
   assert.equal(result.done.length, 1)
@@ -170,7 +170,8 @@ test('arguments may come as JSON text; look and review take words too, the other
   const question = await run('look', 'why is the list slow?', play({ Read: { answer: 'a', evidence: ['a.ts:1'], unknown: [] }, Answer: { answer: 'y', proof: ['a.ts:1'], unknown: [], recommend: '' } }))
   assert.deepEqual([question.result.answered, question.result.answer], [true, 'y'])
   const issues = await run('look', '#12 #15', play({ Read: judge }))
-  assert.deepEqual(issues.result.tickets.map(t => t.key), ['#12', '#15'])
+  assert.deepEqual(issues.result.tasks.map(t => t.key), ['#12', '#15'])
+  for (const source of [{ text: 'it is slow' }, { file: '/tmp/a.md' }, { issue: 31 }]) assert.equal((await look([{ key: 'A', ...source }], { Read: judge }, { depth: 'scan' })).result.tasks.length, 1)
   await refuses('look', '', /nothing to look at/)
   for (const name of ['ship', 'green', 'prove']) await refuses(name, 'do the thing', /not words/)
 })
@@ -189,24 +190,24 @@ test('what the skill work shows can be started as written', async () => {
 // ---------------------------------------------------------------- look
 
 test('look refuses a bad start', async () => {
-  const t = series(31, issue), q = { label: 'a', q: 'b' }
-  for (const args of [{ ask: 'x' }, { ask: 'x', dir: '/d', tickets: [issue('A')], questions: [q] }, { ask: 'x', dir: '/d', tickets: [{ key: 'A' }] }, { ask: 'x', dir: '/d', tickets: [issue('A'), issue('A')] },
-    { ask: 'x', dir: '/d', tickets: t }, { ask: 'x', tickets: [issue('A')] }, { ask: 'x', dir: '/d', depth: 'deep', tickets: [issue('A')] }, { ask: 'x', questions: Array(7).fill(q) }]) await refuses('look', args, /./)
+  const t = series(31, wish), q = { label: 'a', q: 'b' }
+  for (const args of [{ ask: 'x' }, { ask: 'x', dir: '/d', tasks: [wish('A')], questions: [q] }, { ask: 'x', dir: '/d', tasks: [{ key: 'A' }] }, { ask: 'x', dir: '/d', tasks: [wish('A'), wish('A')] },
+    { ask: 'x', dir: '/d', tasks: t }, { ask: 'x', tasks: [wish('A')] }, { ask: 'x', dir: '/d', depth: 'deep', tasks: [wish('A')] }, { ask: 'x', questions: Array(7).fill(q) }]) await refuses('look', args, /./)
 })
 
-test('look: a ticket that is lost, or judged without evidence, is asked once more and then named', async () => {
-  const { result, calls } = await look([issue('A'), issue('B'), issue('C')], { Read: p => ({ tickets: [...(keysIn(p).includes('A') ? [ticket('A')] : []), ticket('B', { evidence: [] }), ticket('NEW')] }) }, { depth: 'scan' })
-  assert.deepEqual([result.tickets.map(t => t.key), result.not_covered, calls.length], [['A'], ['B', 'C'], 2])
+test('look: a task that is lost, or judged without evidence, is asked once more and then named', async () => {
+  const { result, calls } = await look([wish('A'), wish('B'), wish('C')], { Read: p => ({ tasks: [...(keysIn(p).includes('A') ? [task('A')] : []), task('B', { evidence: [] }), task('NEW')] }) }, { depth: 'scan' })
+  assert.deepEqual([result.tasks.map(t => t.key), result.not_covered, calls.length], [['A'], ['B', 'C'], 2])
   assert.deepEqual(result.totals, { build: 1 })
-  for (const dead of DEAD) assert.deepEqual((await look([issue('A')], { Read: dead })).result.not_covered, ['A'])
+  for (const dead of DEAD) assert.deepEqual((await look([wish('A')], { Read: dead })).result.not_covered, ['A'])
 })
 
 test('look: the second reader corrects what it names, and a missing one is said', async () => {
-  const first = p => ({ tickets: [ticket('A', { questions: ['which?'], owns: ['a.ts'] }), ticket('B', { owns: ['a.ts'], brief_file: '' }), ticket('C', { verdict: 'outdated', brief_file: '' })].filter(t => keysIn(p).includes(t.key)) })
-  const go = Reread => look([issue('A'), issue('B'), issue('C')], { Read: first, Reread })
-  const { result } = await go({ tickets: [ticket('A', { size: 'L', corrected: 'the size', questions: [], brief_file: '' }), ticket('C', { verdict: 'build', corrected: 'still there', brief_file: '' })] })
-  assert.deepEqual([result.tickets[0].size, result.tickets[0].brief_file, result.questions[0].questions], ['L', 'A.md', ['which?']])
-  assert.equal(result.tickets[2].verdict, 'build')
+  const first = p => ({ tasks: [task('A', { questions: ['which?'], owns: ['a.ts'] }), task('B', { owns: ['a.ts'], brief_file: '' }), task('C', { verdict: 'outdated', brief_file: '' })].filter(t => keysIn(p).includes(t.key)) })
+  const go = Reread => look([wish('A'), wish('B'), wish('C')], { Read: first, Reread })
+  const { result } = await go({ tasks: [task('A', { size: 'L', corrected: 'the size', questions: [], brief_file: '' }), task('C', { verdict: 'build', corrected: 'still there', brief_file: '' })] })
+  assert.deepEqual([result.tasks[0].size, result.tasks[0].brief_file, result.questions[0].questions], ['L', 'A.md', ['which?']])
+  assert.equal(result.tasks[2].verdict, 'build')
   assert.deepEqual([result.read_once, result.without_brief, result.one_unit], [['B'], ['B', 'C'], ['/work/shop-api/a.ts: A, B']])
   for (const dead of DEAD) assert.deepEqual((await go(dead)).result.read_once, ['A', 'B', 'C'])
 })
@@ -282,8 +283,20 @@ test('review: the corrector settles what it names with a reason, everything else
   const joined = await go({ stands: [stand('critical', 'P1', 'P2', 'P5')], refuted: by('P3', 'P4') })
   assert.deepEqual([joined.open.length, joined.refuted.length, joined.open[0].ids], [1, 2, undefined])
   assert.equal((await go({ stands: [], refuted: by('P1', 'P2', 'P3', 'P4', 'P5') })).verdict, 'safe')
-  const soft = await go({ stands: [stand('nit', 'P1', 'P2', 'P3', 'P4', 'P5')], refuted: [] })
-  assert.deepEqual([soft.verdict, soft.open.length], ['fix_first', 1], 'a nit settles findings, not a path')
+  const soft = lowered => go({ stands: [{ ...stand('nit', 'P1', 'P2', 'P3', 'P4', 'P5'), lowered }], refuted: [] })
+  const said = await soft('only in a log')
+  assert.deepEqual([said.verdict, said.open.length, said.lowered.length], ['fix_first', 1, 4], 'a nit settles warnings, not a path')
+  assert.deepEqual(said.lowered[0], { what: 'w', from: 'warning', to: 'nit', why: 'only in a log' })
+  assert.deepEqual([(await soft(' ')).open.length, (await soft(' ')).lowered], [5, []], 'a nit without a reason settles nothing')
+})
+
+test('review: a critical finding never becomes a nit, and a smaller one is said', async () => {
+  const two = reviewed({ findings: [finding({ severity: 'critical' })] })
+  const go = async (severity, lowered) => (await review([change('A', { risky: true })], { Review: two, Correct: { stands: [{ ids: ['P1', 'P2'], lowered, ...finding({ severity }) }], refuted: [] } })).result.changes[0]
+  const hidden = await go('nit', 'it is rare')
+  assert.deepEqual([hidden.verdict, hidden.open.map(p => p.severity), hidden.lowered], ['fix_first', ['critical', 'critical'], []])
+  const less = await go('warning', 'it is rare')
+  assert.deepEqual([less.verdict, less.open.map(p => p.severity), less.open[0].lowered, less.lowered.length], ['fix_first', ['warning'], undefined, 2])
 })
 
 test('review: a finding nobody reread goes to the corrector, and is never called sure', async () => {
@@ -361,6 +374,29 @@ test('ship pushes nothing with a red gate, and the word ready proves nothing', a
   assert.match(await why({ answers: [{ id: 'P1', answer: 'fixed', how: 't' }] }, open), /without an answer: P2 not covered: r at p/)
   assert.match(await why({ answers: [{ id: 'P1', answer: 'fixed', how: 't' }, { id: 'P2', answer: 'rejected', how: ' ' }] }, open), /without an answer: P2/)
   assert.match(await why({ answers: [] }, {}, { acceptance: ['it sorts'] }), /nobody showed that it holds: it sorts/)
+})
+
+test('ship: a risky change with repairs is read once more as a whole, and what that finds stops the push', async () => {
+  const final = o => o.label.includes(':final')
+  const go = async (last, u = { risky: true }, Finish = finished()) => {
+    const { result, calls } = await ship([unit('A', u)], { Review: (p, o) => final(o) ? typeof last === 'function' ? last() : last : reviewed({ findings: [finding()] }), Finish })
+    return { row: [...result.done, ...result.not_done][0], finals: calls.filter(final), pushes: inPhase(calls, 'Push').length }
+  }
+  const good = await go(reviewed({ live: ['run it'] }))
+  assert.deepEqual([good.finals.length, good.pushes, good.row.status, good.row.live], [1, 1, 'pr_open', ['run it']])
+  assert.match(good.finals[0].prompt, /at commit a1b2c3d4e5, not only the repairs/)
+  const bad = await go(reviewed({ findings: [finding({ severity: 'critical', what: 'order of the migration' })] }))
+  assert.deepEqual([bad.pushes, bad.row.status, bad.row.unanswered.length], [0, 'blocked', 1])
+  assert.match(bad.row.why, /order of the migration/)
+  for (const dead of DEAD) { const r = await go(dead); assert.deepEqual([r.pushes, r.finals.length], [0, 2]); assert.match(r.row.why, /last reading/) }
+  assert.equal((await go(reviewed({ findings: [nit] }))).pushes, 1)
+  assert.equal((await go(null, {})).pushes, 1, 'not risky: no last reading')
+  const no = finished({ answers: ['P1', 'P2'].map(id => ({ id, answer: 'rejected', how: 'b.ts:9' })) })
+  assert.deepEqual([(await go(null, { risky: true }, no)).finals.length], [0], 'nothing repaired: no last reading')
+  const mixed = finished({ answers: [{ id: 'P1', answer: 'fixed', how: 't' }, { id: 'P2', answer: 'rejected', how: 'b.ts:9' }] })
+  const again = await go(reviewed({ findings: [finding()] }), { risky: true }, mixed)
+  assert.equal(again.pushes, 1, 'a rejected point does not come back')
+  assert.match(again.finals[0].prompt, /Raised before and rejected[\s\S]*b\.ts:9/)
 })
 
 test('ship: a push counts when the remote shows the commit of the gate, and a link', async () => {

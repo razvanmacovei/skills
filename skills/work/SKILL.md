@@ -1,22 +1,22 @@
 ---
 name: work
-description: "The road of a change from idea to proven: make an idea clear, judge it, find the cause, build in a worktree, review with fresh eyes, open the pull request, bring it to green, prove it where it runs. Use for a ticket, a fix, a vague wish, a feature or a batch of them, for a defect nobody can explain, when somebody asks whether a change can merge or a ticket can close, and when you write a ticket."
+description: "Use to fix, build or change code, for a vague wish, a bug nobody can explain, or \"can this merge?\": the road from idea to pull request, release and proof."
 ---
 
 # Work
 
 Six steps. A small fix passes through them in minutes and without agents; a risky change stops at each one. Skip a step on purpose and say so, never by accident.
 
-With the overwatch plugin two or more tickets, or a change that deserves a second reader, go to a saved workflow: [workflows.md](workflows.md) has the arguments of `look`, `ship`, `review`, `green` and `prove`, and how to read what they return. Without the plugin the same steps are done here, with a fresh agent wherever the text asks for fresh eyes.
+With the overwatch plugin two or more changes, or one that deserves a second reader, go to a saved workflow: [workflows.md](workflows.md) has the arguments of `look`, `ship`, `review`, `green` and `prove`, and how to read what they return. Without the plugin the same steps are done here, with a fresh agent wherever the text asks for fresh eyes.
 
 ## 1. Judge
 
-A ticket is a claim. Before you build:
+A request is a claim. Before you build:
 
-- **Still real?** Read the code on the freshly fetched target branch, not in an old checkout. Look for a commit, an open pull request or a second ticket that already deals with it.
+- **Still real?** Read the code on the freshly fetched target branch, not in an old checkout. Look for a commit, a branch or an open pull request that already deals with it.
 - **The cause, not the symptom**: file, function, and the input that leads there. If it is still a guess after reading the code, [diagnose.md](diagnose.md) has the way to it.
 - **Where else?** The same mistake or the same fact usually lives in more places. Search under all its names, and begin with a search that must find something.
-- **How large?** Files, services, and whether it touches data, access, deletes, locks or somebody else's interface. Those make it risky at any size.
+- **How large?** Files, services, and what stays done after a revert. Data, access, deletes, locks, money or messages going out, a store release and somebody else's interface make it risky at any size.
 - **Decided?** What only the owner can decide goes out as numbered questions, all in one message, each with the answer you recommend, so that "yes" is enough. Everything else you decide, and say so.
 
 **Only an idea so far?** "I want an export" can be built in ten ways, and there is no cause to look for. Search for work that exists, then settle who needs it and for what, what stays out, what happens in the case that hurts, and how we will see that it works. The code and the neighbouring screen or service answer most of that.
@@ -47,35 +47,29 @@ A finding counts when it names input, line and what goes wrong. Check each one y
 ## 4. Pull request
 
 - Fetch, bring the target branch in, run the checks the repository names, then push once with `git push -u origin HEAD`. Every push starts CI again.
-- Title: what changes for whom. Body: the problem, what was done, how it was checked, what was not.
+- Title: what changes for whom. Body: the problem, what was done, how it was checked, what was not, and what a revert does not bring back, when there is such a thing: changed data, messages sent, a published version.
 - Green means that the job that covers this change really ran. A skipped job is not a pass.
-- Red: compare with the target branch first. Red there too is a separate matter, and you say so. When no test failed by name and a download or the machine broke, run it once more and write down why. Otherwise repair the code: no retry, no skipped test, no raised limit.
+- Red: compare with the target branch first. Red there too is a separate matter, and you say so. Run it once more, and write down why, in two cases only: a download or the machine broke and no test failed by name, or the named test is one your change does not reach and it failed the same way before, without your change. Otherwise repair the code: no retry, no skipped test, no raised limit.
 - Who may merge is written down in the repository or asked once. Never force-push a pushed branch, others may build on it: merge the target branch in instead.
 
-## 5. Prove
+## 5. Release and prove
 
-Merged is not live, and live is not working. The `proof` skill has the method: what runs there, does each point work, and would the proof look different if it did not?
+Merged is not live, and live is not working.
+
+- Before the merge read what was said on the pull request since your last look, and check the change against what landed meanwhile.
+- A release to production needs the owner's yes. Put the way back into the same question, so that it is agreed before it is needed. The `platform` skill has the order of a rollout.
+- Then the `proof` skill: what runs there, does each point work, and would the proof look different if it did not?
+- Use the change at the address of the users, and once more about ten minutes later: some faults need traffic, a timer or an empty cache.
+- It is wrong? Go back or repair, whichever helps the users sooner, and check again. Keep what people saved since the release. Putting back the web page does not put back the service behind it, nor its data.
 
 ## 6. Close
 
-- Only what was seen closes a ticket. Write what was tried, where, on which commit, and what stayed unchecked.
+- Only what was seen counts as done. Write what was tried, where, on which commit, and what stayed unchecked.
 - Remove the worktree with `git worktree remove`, without force: a refusal means uncommitted work.
 - A mistake made twice becomes a rule where the next person reads it: a test, a linter, a line in the guide of the repository.
 
 Words for the state, and no others: pull request open, merged but not deployed, on test (which commit, what was tried), in production (which site). Absent, blocked or never run counts as open.
 
-## A ticket
+## Handing it over
 
-Search for a duplicate first. One defect or one wish per ticket, the sections below in this order, and leave out what you do not know instead of guessing.
-
-```markdown
-Title: what is wrong or wanted, in the words of the person who feels it
-**Problem**: the symptom and what it costs, one or two sentences
-**Today**: how to get there, what happens, what should happen. Say what was seen and what was only read
-**Cause**: file, function and commit it was read at
-**Decided / open**: settled choices, then questions with a recommended answer
-**Change**: per repository, the files and the other paths to treat
-**Done when**: one point per line that somebody can observe, with a number
-**Proof**: the test that fails first, and what has to be seen live
-**Not part of it**: what stays out, related tickets
-```
+Somebody else builds it, an agent, a colleague or you next week? Write it so that this conversation is not needed: the problem in the words of the person who feels it, the cause with file and function, what was seen and what was only read, what is decided and what is open, the other places to treat, "Done when" with points somebody can observe, and what is not part of it. Leave out what you do not know instead of guessing.

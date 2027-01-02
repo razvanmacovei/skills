@@ -37,11 +37,11 @@ Mostly you say it: "build these three", "is this safe?", "is it live?". The sess
 
 | | |
 | --- | --- |
-| `/overwatch:look <question or tickets>` | is this ticket still real, what causes it, how large is it; or a question answered from the code |
+| `/overwatch:look <question or issue numbers>` | is this still a problem, what causes it, how large is it; or a question answered from the code |
 | `/overwatch:review <pull request numbers>` | one fresh reviewer per change, a cross-check between them, screens walked in a browser |
 | "build these" → `ship` | up to twelve changes, each with a worktree, a fresh review and a pull request |
 | "bring them back to green" → `green` | your own pull requests: conflicts and red checks |
-| "is it live, does it work?" → `prove` | what runs on the test environment, does each point work; a second agent doubts every pass |
+| "does it all work on the test environment?" → `prove` | what runs on the test environment, does each point work; a second agent doubts every pass |
 | `/overwatch:setup` | set up, check (`/overwatch:setup check`), or ask how something works |
 | `/overwatch:manage` | become the manager of the pool. Usually `ow up` does that for you |
 | `/overwatch:dream` | tidy the memory notes of a project, as a proposal |
@@ -74,7 +74,7 @@ ow down               stop console and bridge
 A task is a line in `projects.md`, or a sentence in the prompt of the console:
 
 ```
-- fix the date in the invoice mail | the mail shows the day it was sent | <link to the ticket> | #repo shop-api #size S
+- fix the date in the invoice mail | the mail shows the day it was sent | <link to more about it> | #repo shop-api #size S
 ```
 
 The life of a task: a line in the list, a worker with a worktree and a journal, a review inside, a pull request, a question to you if one is open, the merge by whoever may, the deploy, the proof, your "Done".

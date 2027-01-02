@@ -25,17 +25,19 @@ try:
 except OSError:
     lines = []
 for line in reversed(lines):
-    m = re.search(r"\bLIVE\b:?(.*)$", line)
+    no = re.search(r"\bnot[ -](?:yet )?live\b:?(.*)$", line, re.I)
+    m = no or re.search(r"\bLIVE\b:?(.*)$", line)
     if not m:
         continue
     for name, sha in re.findall(r"([a-z][a-z0-9-]*) ([0-9a-f]{7,40})\b", m.group(1)):
         if ALIAS.get(name, name) == repo:
-            print(sha, line.strip()[:200], sep="\t")
+            print("no" if no else sha, line.strip()[:200], sep="\t")
             sys.exit(0)
 PY
 )
 if [ -z "$LIVE" ]; then echo "NOT-LIVE $REPO $SHA: no LIVE line for $REPO in notify.log"; exit 3; fi
 LSHA="${LIVE%%$'\t'*}"; LLINE="${LIVE#*$'\t'}"
+if [ "$LSHA" = no ]; then echo "NOT-LIVE $REPO $SHA: the newest line says so ($LLINE)"; exit 3; fi
 [ "${OW_DONE_GATE_NO_FETCH:-}" = 1 ] || git -C "$DIR" fetch --quiet origin 2>/dev/null || echo "warning: git fetch failed in $DIR; using the local objects"
 for s in "$SHA" "$LSHA"; do
   git -C "$DIR" cat-file -e "$s^{commit}" 2>/dev/null || { echo "NOT-LIVE $REPO $SHA: commit $s not found in $DIR"; exit 3; }
