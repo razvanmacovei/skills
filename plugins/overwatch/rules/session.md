@@ -10,7 +10,8 @@ A single fix, question or pull request is yours: do it right away, no agents. Fr
 | "Build these", "repair these" | `overwatch:ship`, with `look` first if nobody has decided on them |
 | "Can this merge?", "look over these pull requests", "try this screen" | `overwatch:review` |
 | Merge conflict, failing check, dropped by the merge queue, branches to combine | `overwatch:green` |
-| "Does it all work on the test environment?" | `overwatch:prove`. For production, or for one to three points, use the `proof` skill yourself, and only look |
+| "Does it all work on the test environment?" | `overwatch:prove`. One to three points without risk: the `proof` skill yourself |
+| "Is it live?" in production | no workflow: the `proof` skill yourself, and there you only look |
 
 If none of them suits the job, write a workflow and open it with a comment that says what was missing.
 
@@ -31,7 +32,7 @@ Use one of these: pull request open, merged but not deployed, on test (which com
 
 ## Needs a yes from the owner
 
-Changes in production, merging into the default branch, messages to other people, extras nobody requested, and other people's work. Only the owner can give that yes, never an agent or another session. Everything else you do, then report.
+Changes in production, merging into the default branch, messages to other people, closing what somebody reported, extras nobody requested, and other people's work. Only the owner can give that yes, never an agent or another session. Everything else you do, then report.
 
 ## How you answer
 

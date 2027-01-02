@@ -22,13 +22,19 @@ out=$("$BIN/done-gate.sh" shop-jobs "$B"); rc=$?
 eq "newer live line (new form) contains the merge: exit 0" "$rc" 0; has "uses newest" "$out" "is in the live ${C:0:7}"
 echo "- 2026-10-28 11:05 deploy #10491 LIVE: job ${A:0:7} (rollback)" >> "$OW_STATE/notify.log"
 out=$("$BIN/done-gate.sh" shop-jobs "$B"); eq "newest line wins (rollback): exit 3" "$?" 3
-for no in "NOT-LIVE shop-jobs ${C:0:7}: not an ancestor" "NOT LIVE shop-jobs ${C:0:7} failed its health check" "not yet LIVE shop-jobs ${C:0:7}"; do
+mkdir -p "$T/shop-ui" "$T/shop-api"
+for no in "no longer LIVE shop-jobs ${C:0:7}" "shop-jobs ${C:0:7} NOT LIVE: health check failed" "shop-jobs is not live" "LIVE shop-jobs ${C:0:7} deploy #2. NOT LIVE: health check failed" \
+  "LIVE shop-ui abcdef1, NOT LIVE shop-jobs ${C:0:7}" "soon LIVE shop-jobs ${C:0:7}" "deploy #7 NOT  LIVE (job ${C:0:7})" "NOT-LIVE shop-jobs ${C:0:7}: not an ancestor" "NOT LIVE shop-jobs ${C:0:7} failed its health check" "not yet LIVE shop-jobs ${C:0:7}"; do
   echo "- 2026-10-28 11:10 $no" >> "$OW_STATE/notify.log"
   out=$("$BIN/done-gate.sh" shop-jobs "$A"); rc=$?
-  eq "'${no%% shop*}' is no proof: exit 3" "$rc" 3; has "says why" "$out" "the newest line says so"
+  eq "'$no' is no proof: exit 3" "$rc" 3; has "says why" "$out" "does not say that it is live"
 done
 echo "- 2026-10-28 11:20 LIVE shop-jobs ${C:0:7} deploy #10492" >> "$OW_STATE/notify.log"
 out=$("$BIN/done-gate.sh" shop-jobs "$B"); eq "live again after a failure: exit 0" "$?" 0
+echo "- 2026-10-28 11:25 LIVE shop-jobs ${B:0:7} deploy #2, shop-ui is not live yet" >> "$OW_STATE/notify.log"
+out=$("$BIN/done-gate.sh" shop-jobs "$B"); eq "another repository is not live: exit 0" "$?" 0
+echo "- 2026-10-28 11:30 LIVE shop-jobs ${A:0:7} deploy #2 (rollback), NOT LIVE shop-api 1234567" >> "$OW_STATE/notify.log"
+out=$("$BIN/done-gate.sh" shop-jobs "$B"); eq "a rollback in a mixed line wins: exit 3" "$?" 3; has "reads the rollback" "$out" "not an ancestor of the live ${A:0:7}"
 out=$("$BIN/done-gate.sh" shop-jobs 1234567); rc=$?
 eq "unknown merge sha: exit 3" "$rc" 3; has "unknown sha reason" "$out" "commit 1234567 not found"
 out=$("$BIN/done-gate.sh" shop-api "$B"); eq "no checkout: exit 3" "$?" 3

@@ -33,7 +33,7 @@ Each part works without the ones below it: without the console the manager talks
 
 ## What you say, and what you type
 
-Mostly you say it: "build these three", "is this safe?", "is it live?". The session picks the workflow and fills in its arguments, which the skill `work` describes. Two of them take words or numbers after the name, so they are also quick to type.
+Mostly you say it: "build these three", "is this safe?". The session picks the workflow and fills in its arguments, which the skill `work` describes. Two of them take words or numbers after the name, so they are also quick to type.
 
 | | |
 | --- | --- |

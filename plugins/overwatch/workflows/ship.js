@@ -65,13 +65,15 @@ const pointsOf = (answers, acceptance) => [
     if (!no && rows.some(r => r.holds === 'only_live' || r.holds === 'yes' && filled(r.proof))) return []
     return [{ severity: 'warning', kind: 'acceptance', what: (no ? 'does not hold: ' : 'nobody showed that it holds: ') + point, reached: no ? no.proof : '' }]
   }),
+  // a no to a point that is not on the list is an objection all the same
+  ...answers.flatMap(a => a.acceptance).filter(r => r.holds === 'no' && !(r.n >= 1 && r.n <= acceptance.length)).map(r => ({ severity: 'warning', kind: 'acceptance', what: 'does not hold: ' + (r.proof || 'a point the reviewer did not name'), reached: r.proof })),
 ].map((p, i) => ({ id: 'P' + (i + 1), ...p }))
 const liveOf = (answers, acceptance) => [...new Set([...answers.flatMap(a => a.live), ...acceptance.filter((point, i) => answers.some(a => a.acceptance.some(r => r.n === i + 1 && r.holds === 'only_live')))])]
 const numbered = points => points.map((p, i) => (i + 1) + '. ' + p).join('; ')
 const HALVES = ['\nTwo reviewers read this change. Your half: missed states, other paths, wrong refusals, the proof, and every acceptance point.',
   '\nTwo reviewers read this change. Your half: what other programs read, two things at once, access and stored data. The other one answers the acceptance points.']
 // no file opened, or a complaint without a single point: that reviewer is asked once more
-const usable = a => !!a && a.read.length > 0 && !(a.verdict === 'fix_first' && !pointsOf([a], []).length && !a.acceptance.some(r => r.holds === 'no'))
+const usable = a => !!a && a.read.length > 0 && !(a.verdict === 'fix_first' && !pointsOf([a], []).length)
 const readChange = async (key, prompt, risky) => {
   const halves = risky ? HALVES : [''], heard = []
   const answers = await parallel(halves.map((half, i) => async () => {
@@ -156,7 +158,7 @@ const build = u => {
 
 const FINISHED = shape({
   status: oneOf('ready', 'blocked'), why: string, answers: many({ id: string, answer: oneOf('fixed', 'rejected'), how: { ...string, description: 'name of the test for fixed, file:line for rejected' } }),
-  head: string, gate: GATE_ROWS, files: strings, live: strings, look_at: strings, questions: strings,
+  head: string, gate: GATE_ROWS, files: { ...strings, description: 'files you changed yourself, without those the merge of the base brought' }, live: strings, look_at: strings, questions: strings,
 })
 const note = u => A.dir + '/' + slug(u.key) + '.pr.md'
 const finish = (u, b, open, nits, live) => head(u) + 'The change is built and reviewed. Finish it in the worktree.' + (b.off_brief.length ? ' The builder left the brief here: ' + b.off_brief.join('; ') + '.' : '') + '\n'
@@ -177,7 +179,8 @@ const unit = async u => {
   if (b.status !== 'built') return { ...row, status: b.status, why: b.why }
   if (!b.files.length) return blocked('it says built and names no file')
 
-  const { answers, lost } = await readChange(u.key, head(u) + 'Review the change in the worktree against the base.' + (b.off_brief.length ? ' The builder left the brief here: ' + b.off_brief.join('; ') + '.' : ''), u.risky)
+  const left = b.off_brief.length ? ' The builder left the brief here: ' + b.off_brief.join('; ') + '.' : ''
+  const { answers, lost } = await readChange(u.key, head(u) + 'Review the change in the worktree against the base.' + left, u.risky)
   const all = pointsOf(answers, lost ? [] : points(u)), open = all.filter(p => !isNit(p)), live = liveOf(answers, points(u))
   const words = p => p.id + ' ' + (p.file ? p.file + ':' + p.line + ' ' : '') + p.what
   Object.assign(row, { touches: [...new Set(answers.flatMap(a => a.touches))], found: open.length, unanswered: open.map(words), live })
@@ -193,10 +196,10 @@ const unit = async u => {
   const wrong = f.status === 'blocked' ? f.why || 'blocked without a reason' : gateSays(f, u.gate) || (without.length ? 'open points without an answer: ' + row.unanswered.join('; ') : '')
   if (wrong) return blocked(wrong)
   // a repair is usually wrong against code it does not show, so a risky change is read once more as a whole
-  if (u.risky && f.answers.some(a => a.answer === 'fixed')) {
-    const last = await readChange(u.key + ':final', head(u) + 'This change was reviewed and then repaired. Read all of it against the base as it stands at commit ' + f.head + ', not only the repairs: what do they break in code, data or the order of a deploy outside the diff?'
+  if (u.risky && (f.files.length || f.answers.some(a => a.answer === 'fixed'))) {
+    const last = await readChange(u.key + ':final', head(u) + 'This change was reviewed and then repaired. Read all of it against the base as it stands at commit ' + f.head + ', not only the repairs: what do they break in code, data or the order of a deploy outside the diff?' + left
       + (row.rejected.length ? '\nRaised before and rejected, to be raised again only when the reason is wrong: ' + JSON.stringify(row.rejected) : ''), false)
-    const settled = new Set(open.filter(p => answer.get(p.id).answer === 'rejected').map(p => p.what)), still = pointsOf(last.answers, last.lost ? [] : points(u)).filter(p => !isNit(p) && !settled.has(p.what))
+    const still = pointsOf(last.answers, last.lost ? [] : points(u)).filter(p => !isNit(p))
     Object.assign(row, { found: row.found + still.length, unanswered: still.map(words), live: [...new Set([...row.live, ...liveOf(last.answers, points(u))])] })
     if (last.lost) return blocked('the last reading after the repairs: ' + last.lost + ', so nothing was pushed')
     if (still.length) return blocked('the last reading after the repairs found: ' + row.unanswered.join('; '))

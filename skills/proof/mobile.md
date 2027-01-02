@@ -17,7 +17,7 @@ Besides the points themselves:
 
 1. **The update, not only the fresh install.** Install the version people have, sign in, save something, put the new one over it. A changed store on the device fails only here.
 2. **No network**, at the start and in the middle of saving. Then the network comes back.
-3. **Permission refused**, and taken away later in the settings: `xcrun simctl privacy booted revoke <service> <bundle id>`, `adb shell pm revoke <app id> <permission>`.
+3. **Permission refused**, and taken away later in the settings: `xcrun simctl privacy booted revoke <service> <bundle id>`, `adb shell pm revoke <app id> <permission>`. `simctl` has no service for the camera or for notifications: refuse those in the dialog, after a fresh install.
 4. **Away and back.** Another app in front for a while, then the app ended by the system. What was typed is still there, or its loss is harmless.
 5. **The screen**: smallest and largest phone, both themes, keyboard open, the largest text: `xcrun simctl ui booted appearance dark`, `xcrun simctl ui booted content_size accessibility-extra-extra-extra-large`. Pictures with `xcrun simctl io booted screenshot <file>` or `adb exec-out screencap -p > <file>`, and each one opened.
 6. **Something is sold**: price and period are readable before the purchase, cancelling the sheet changes nothing, and "Restore purchases" works on a second install.

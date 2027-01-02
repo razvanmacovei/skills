@@ -86,7 +86,7 @@ if "overwatch@" + market["name"] not in readme:
     say(os.path.join(ROOT, "README.md"), "installs from another marketplace than " + market["name"])
 
 OTHER = re.compile(r"(?<![\w@-])razvanmacovei/(?!skills\b)[\w.-]+")
-SECRET = re.compile(r"\b(gh[pousr]_[A-Za-z0-9]{36}|github_pat_\w{40,}|sk-ant-[\w-]{30,}|A[KS]IA[0-9A-Z]{16}|[sr]k_live_(?=[A-Za-z]*\d)[A-Za-z0-9]{16,}|whsec_(?=[A-Za-z+/]*\d)[A-Za-z0-9+/]{24,}|sb_secret_[\w-]{20,}|sbp_[a-f0-9]{40}|xox[abprs]-[\w-]{20,})\b|-----BEGIN [A-Z ]*PRIVATE KEY")
+SECRET = re.compile(r"\b(gh[pousr]_[A-Za-z0-9]{36}|github_pat_\w{40,}|sk-ant-[\w-]{30,}|A[KS]IA[0-9A-Z]{16}|[sr]k_live_(?=[A-Za-z]*\d)[A-Za-z0-9]{16,}|whsec_(?=[A-Za-z+/]*\d)[A-Za-z0-9+/]{24,}|sb_secret_(?=[A-Za-z_-]*\d)[\w-]{20,}|sbp_[a-f0-9]{40}|xox[abprs]-[\w-]{20,})\b|-----BEGIN [A-Z ]*PRIVATE KEY")
 HOME = re.compile(r"/(?:Users|home)/(?!you\b|me\b|name\b)[A-Za-z][\w.-]+/")
 MAIL = re.compile(r"\b[\w.+-]+@(?!example\.|users\.noreply)[\w-]+\.(?:com|org|net|io|dev|ro)\b")
 for path in files():

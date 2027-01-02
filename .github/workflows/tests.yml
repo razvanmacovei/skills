@@ -11,7 +11,7 @@ permissions:
 
 # a newer push makes the older run pointless
 concurrency:
-  group: tests-${{ github.ref }}
+  group: tests-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: true
 
 env:

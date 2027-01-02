@@ -42,7 +42,7 @@ Read your own diff once from top to bottom, as if somebody else had written it. 
 - What does it refuse that should pass? What does it delete that somebody needs?
 - Does each acceptance point hold, and in which line?
 
-A finding counts when it names input, line and what goes wrong. Check each one yourself. What is right is repaired in the same branch, what is wrong gets one line with the reason.
+A finding counts when it names input, line and what goes wrong. Check each one yourself. What is right is repaired in the same branch, what is wrong gets one line with the reason. A risky change that was repaired is read once more as a whole: a repair is usually wrong against code it does not show.
 
 ## 4. Pull request
 

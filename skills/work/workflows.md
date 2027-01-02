@@ -49,7 +49,7 @@ Rows in `done` passed the gate, answered every point of their review and have a 
 ```
 
 A change can also be a `branch` or a `range` of two commits. `look_at` says what changed on a screen, lists steps to follow, or begins with "advise" and the complaint of the owner. Set `shared: true` on a site with other users.
-`fix_first`: repair everything in `open` in the same branch. `needs_live`: the code reads right, run what `live` names. `not_reviewed`: start it again. An entry of `open` with `sure: false` is worth a look at the code before a repair. `refuted` shows what the corrector took out and why, `lowered` what it made smaller. A critical finding is never made a nit. Read `between` before the second merge.
+`fix_first`: repair everything in `open` in the same branch. A `risky` change is then reviewed once more as a whole. `needs_live`: the code reads right, run what `live` names. `not_reviewed`: start it again. An entry of `open` with `sure: false` is worth a look at the code before a repair. `refuted` shows what the corrector took out and why, `lowered` what it made smaller. A critical finding is never made a nit. Read `between` before the second merge.
 
 ## green: conflicts, red checks, joining
 

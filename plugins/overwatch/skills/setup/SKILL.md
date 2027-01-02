@@ -29,7 +29,7 @@ Rules, workflows, reviewers and skills work since the installation. The pool is 
 - Many plugins, skills or MCP servers already here? Offer the `tune` skill first: overwatch on top of a full context makes it slower, not better. Another plugin that brings rules to every session is switched off, or this one is.
 - `~/.claude/CLAUDE.md` is missing: show `templates/CLAUDE.md`, let the owner strike what is not them, write it. It exists: change nothing, propose at most three lines it lacks.
 - What belongs only to them and should reach every session, such as the language or who may merge, goes into `~/.config/overwatch/session.md`. It is added to the working rules by itself.
-- For the folder of repositories: `templates/workspace-CLAUDE.md`. For a repository without a guide: `templates/repo-CLAUDE.md`, filled from its CI and its README, one page.
+- For the folder of repositories: `templates/workspace-CLAUDE.md`. For a repository without a guide: `templates/repo-CLAUDE.md`, filled from its CI and its README, one page. Its line for `gitleaks` stays only where that is installed.
 - Permissions: show `templates/settings.json` and say what it does: auto mode as the default, and a list of commands that are always refused. Merge it into `~/.claude/settings.json` **only after a yes**, and keep every key that is there. The settings of a project cannot switch auto mode on.
 
 Without the pool this is all. Go to step 5.
