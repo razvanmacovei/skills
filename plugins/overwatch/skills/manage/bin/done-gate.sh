@@ -29,13 +29,13 @@ except OSError:
 # No word is interpreted. A line that begins with a state and names the repo decides: it is proof when the whole line has
 # a documented form, and a no otherwise. Lines that do not begin with a state are talk.
 NAMES = [repo] + [short for short, name in ALIAS.items() if name == repo]
-OURS = r"(?<![\w.-])(?:" + "|".join(map(re.escape, NAMES)) + r")(?![\w-]|\.\w)"
+OURS = r"(?<![\w.-])(?:" + "|".join(map(re.escape, NAMES)) + r")(?!\w|[.-]\w)"
 SHA = r"[0-9a-f]{7,40}"
 PAIRS = r"([\w.-]+ " + SHA + r"(?:, [\w.-]+ " + SHA + ")*)"
 START = r"(?:- )?(?:\d{4}-\d\d-\d\d )?(?:\d\d:\d\d )*(?:deploy #\d+ )?"
 NOT = r"(?:not|no\s+longer|never|isn['’]?t)(?:\s+\w+)?[\s-]+live\b"
 STATE = re.compile(START + r"(?:LIVE\b|Live:|(?i:" + NOT + ")|" + OURS + "(?: " + SHA + r")?[:,]?\s+(?:(?:is|was|still)\s+)*(?i:" + NOT + "))")
-PROOF = re.compile(START + r"LIVE(?::? " + PAIRS + r"(?: deploy #\d+)?(?: \(rollback\))?\.?| \(" + PAIRS + r"\)(?:\. .*|\.)?)")
+PROOF = re.compile(START + r"LIVE(?::? " + PAIRS + r"(?: deploy #\d+)?(?: \(rollback\))?\.?| \(" + PAIRS + r"\)\.?)")
 
 
 def says(line):
@@ -44,12 +44,9 @@ def says(line):
     if m:
         found = [p.split() for p in (m.group(1) or m.group(2)).split(", ")]
         ours = {sha for name, sha in found if name in NAMES}
-        if ours:
-            return ours.pop() if len(ours) == 1 else "no"
-        if m.group(1):
-            return None
-    state = STATE.match(line)
-    return "no" if state and re.search(OURS, line) else None
+        return None if not ours else ours.pop() if len(ours) == 1 else "no"
+    # without the number of the deploy: "deploy" may be the short name of a repository
+    return "no" if STATE.match(line) and re.search(OURS, re.sub(r"\bdeploy #\d+", "", line)) else None
 
 
 for line in reversed(lines):

@@ -11,7 +11,7 @@ g commit -q --allow-empty -m three; C=$(g rev-parse HEAD)
 : > "$OW_STATE/notify.log"
 out=$("$BIN/done-gate.sh" shop-jobs "${B:0:9}"); rc=$?
 eq "no LIVE line: exit 3" "$rc" 3; has "no LIVE line: reason" "$out" "no LIVE line for shop-jobs"
-echo "- 2026-10-28 08:45 08:45 deploy #10483 LIVE (job ${A:0:7}). note" >> "$OW_STATE/notify.log"
+echo "- 2026-10-28 08:45 08:45 deploy #10483 LIVE (job ${A:0:7})." >> "$OW_STATE/notify.log"
 out=$("$BIN/done-gate.sh" shop-jobs "${B:0:9}"); rc=$?
 eq "older live (legacy form): exit 3" "$rc" 3; has "not ancestor reason" "$out" "not an ancestor of the live ${A:0:7}"
 out=$("$BIN/done-gate.sh" shop-jobs "${A:0:7}"); rc=$?
@@ -22,7 +22,7 @@ out=$("$BIN/done-gate.sh" shop-jobs "$B"); rc=$?
 eq "newer live line (new form) contains the merge: exit 0" "$rc" 0; has "uses newest" "$out" "is in the live ${C:0:7}"
 echo "- 2026-10-28 11:05 deploy #10491 LIVE: job ${A:0:7} (rollback)" >> "$OW_STATE/notify.log"
 out=$("$BIN/done-gate.sh" shop-jobs "$B"); eq "newest line wins (rollback): exit 3" "$?" 3
-for no in "NOT LIVE shop-jobs: still on ${A:0:7}" \
+for no in "deploy #7 LIVE (job ${C:0:7}). NOT LIVE: health check failed" "deploy #7 LIVE (job ${C:0:7}). note" "NOT LIVE shop-jobs- see the log" "NOT LIVE shop-jobs: still on ${A:0:7}" \
   "LIVE shop-jobs unknown: still on ${A:0:7}" \
   "LIVE shop-jobs at ${A:0:7} (rollback)" \
   "NOT LIVE shop-jobs, shop-ui abcdef1" \
@@ -74,6 +74,11 @@ done
 echo "- 2026-10-28 11:50 LIVE shop-jobs ${C:0:7} deploy #10494" >> "$OW_STATE/notify.log"
 out=$("$BIN/done-gate.sh" shop-jobs 1234567); rc=$?
 eq "unknown merge sha: exit 3" "$rc" 3; has "unknown sha reason" "$out" "commit 1234567 not found"
+git clone -q "$R" "$T/shop-deploy"
+echo "- 2026-10-28 11:55 LIVE shop-deploy ${C:0:7} deploy #10495" >> "$OW_STATE/notify.log"
+echo "- 2026-10-28 11:56 LIVE shop-ui abcdef1 deploy #10496" >> "$OW_STATE/notify.log"
+echo "- 2026-10-28 11:57 deploy #10497 NOT LIVE (ui abcdef1)" >> "$OW_STATE/notify.log"
+out=$("$BIN/done-gate.sh" shop-deploy "$B"); eq "the word deploy in a line about another one: exit 0" "$?" 0
 out=$("$BIN/done-gate.sh" shop-api "$B"); eq "no checkout: exit 3" "$?" 3
 out=$("$BIN/done-gate.sh" shop-jobs nothex 2>&1); eq "bad sha: usage" "$?" 2
 done_
