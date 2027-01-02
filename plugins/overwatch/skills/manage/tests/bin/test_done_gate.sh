@@ -79,6 +79,11 @@ echo "- 2026-10-28 11:55 LIVE shop-deploy ${C:0:7} deploy #10495" >> "$OW_STATE/
 echo "- 2026-10-28 11:56 LIVE shop-ui abcdef1 deploy #10496" >> "$OW_STATE/notify.log"
 echo "- 2026-10-28 11:57 deploy #10497 NOT LIVE (ui abcdef1)" >> "$OW_STATE/notify.log"
 out=$("$BIN/done-gate.sh" shop-deploy "$B"); eq "the word deploy in a line about another one: exit 0" "$?" 0
+for no in "NOT LIVE shop-deploy #12" "LIVE shop-deploy #12" "NOT LIVE deploy #12" "deploy #12 NOT LIVE: shop-deploy" "shop-deploy is not live"; do
+  echo "- 2026-10-28 11:58 LIVE shop-deploy ${C:0:7} deploy #10498" >> "$OW_STATE/notify.log"
+  echo "- 2026-10-28 11:59 $no" >> "$OW_STATE/notify.log"
+  out=$("$BIN/done-gate.sh" shop-deploy "$B"); eq "'$no' is no proof: exit 3" "$?" 3
+done
 out=$("$BIN/done-gate.sh" shop-api "$B"); eq "no checkout: exit 3" "$?" 3
 out=$("$BIN/done-gate.sh" shop-jobs nothex 2>&1); eq "bad sha: usage" "$?" 2
 done_
