@@ -25,7 +25,7 @@ Repaired:
 - **ship**: a risky change with repairs is read once more as a whole before the push.
 - **"Is it live?"** goes to the skill `proof`. Before, it could end at the workflow `prove`, which refuses production.
 - **Hook for tokens**: also knows live keys of Stripe, webhook secrets, Supabase keys and temporary AWS keys.
-- **Pool**: `ow done-gate` no longer reads "NOT LIVE" as live.
+- **Pool**: `ow done-gate` takes only a clean `LIVE <repo> <sha> deploy #<pr>` line, or an older documented form, as proof. "NOT LIVE", or a remark on the line, is a no, and the line is shown as the reason.
 
 ## 1.2.6 (2026-12-31)
 

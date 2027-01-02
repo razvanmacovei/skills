@@ -2,9 +2,9 @@
 # Is a merge live on dev? The manager runs it before it posts a `Done?` queue line: a card goes Done only when the
 # running build contains the merge. The deployed sha comes from the newest notify.log line that names the repo after
 # LIVE: `LIVE <repo> <sha> ...` (what the redeploy worker writes), also `deploy #N LIVE (jobs 1a2b3c4)` and
-# `LIVE: ui 5d6e7f8`; short names come from OW_REPO_ALIASES. A newer line that begins with NOT LIVE, with `<repo> is not
-# live`, or with LIVE in any other form is no proof, and neither is a LIVE line that speaks of a failure. One line per
-# repository keeps that clear. Then, in the repo's main checkout,
+# `LIVE: ui 5d6e7f8`; short names come from OW_REPO_ALIASES. Nothing else may stand on
+# the line. A newer line that begins with LIVE, NOT LIVE or `<repo> is not live` and names the repo in any other form is
+# a no, and is printed as the reason: one clean line repairs it. Then, in the repo's main checkout,
 # read-only git: fetch, and `git merge-base --is-ancestor <merge-sha> <live-sha>`.
 # Usage: done-gate.sh <repo> <merge-sha>        (<repo>: folder under the workspace, e.g. shop-jobs)
 # Exit: 0 live (prints `LIVE-OK ...`), 3 not live yet or unknown (prints `NOT-LIVE ...` with the reason), 2 usage.
@@ -26,38 +26,34 @@ try:
     lines = open(sys.argv[1], encoding="utf-8", errors="replace").read().split("\n")
 except OSError:
     lines = []
-# Only a line that begins with a state counts, after its date and "deploy #N". Everything else is talk.
-NAME, SHA = r"(?<![\w.-])[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9_])?", r"[0-9a-f]{7,40}\b"
-PAIR = NAME + " " + SHA
+# No word is interpreted. A line that begins with a state and names the repo decides: it is proof when the whole line has
+# a documented form, and a no otherwise. Lines that do not begin with a state are talk.
+NAMES = [repo] + [short for short, name in ALIAS.items() if name == repo]
+OURS = r"(?<![\w.-])(?:" + "|".join(map(re.escape, NAMES)) + r")(?![\w-]|\.\w)"
+SHA = r"[0-9a-f]{7,40}"
+PAIRS = r"([\w.-]+ " + SHA + r"(?:, [\w.-]+ " + SHA + ")*)"
 START = r"(?:- )?(?:\d{4}-\d\d-\d\d )?(?:\d\d:\d\d )*(?:deploy #\d+ )?"
 NOT = r"(?:not|no\s+longer|never|isn['’]?t)(?:\s+\w+)?[\s-]+live\b"
-LIVE = re.compile(START + r"LIVE(?: |: | \()(" + PAIR + "(?:, " + PAIR + ")*)")
-UNCLEAR = re.compile(START + r"(?:LIVE\b|Live:)")
-DENIED = re.compile(START + "(?:" + NOT + "|(" + NAME + ")(?: " + SHA + r")?[:,]?\s+(?:(?:is|was|still)\s+)*" + NOT + ")", re.I)
-TROUBLE = re.compile(r"\b(?:" + NOT + r"|(?<!\b0 )(?<!\bno )fail\w*|down|unhealthy|crash\w*)\b", re.I)
-real = lambda name: ALIAS.get(name, name)
-pairs = lambda text: {real(p.split()[0]): p.split()[1] for p in re.findall(PAIR, text)}
+STATE = re.compile(START + r"(?:LIVE\b|Live:|(?i:" + NOT + ")|" + OURS + "(?: " + SHA + r")?[:,]?\s+(?:(?:is|was|still)\s+)*(?i:" + NOT + "))")
+PROOF = re.compile(START + r"LIVE(?::? " + PAIRS + r"(?: deploy #\d+)?(?: \(rollback\))?\.?| \(" + PAIRS + r"\)(?:\. .*|\.)?)")
 
 
 def says(line):
-    """The live commit of the repo, "no", or None when the line is not about it. What is unclear counts as no."""
-    m = LIVE.match(line)
+    """The live commit of the repo, "no", or None when the line is not about it."""
+    m = PROOF.fullmatch(line)
     if m:
-        live, rest = pairs(m.group(1)), line[m.end():]
-        if repo in live:
-            return "no" if TROUBLE.search(rest) else live[repo]
-        return "no" if repo in pairs(rest) or TROUBLE.search(rest) and repo in re.findall(NAME, rest) else None
-    m = DENIED.match(line)
-    if not m and not UNCLEAR.match(line):
-        return None
-    if m and m.group(1):
-        return "no" if real(m.group(1)) == repo else None
-    named = pairs(line) or {real(n) for n in re.findall(NAME, re.sub(r"\bdeploy #\d+", "", line))}
-    return "no" if repo in named else None
+        found = [p.split() for p in (m.group(1) or m.group(2)).split(", ")]
+        ours = {sha for name, sha in found if name in NAMES}
+        if ours:
+            return ours.pop() if len(ours) == 1 else "no"
+        if m.group(1):
+            return None
+    state = STATE.match(line)
+    return "no" if state and re.search(OURS, line) else None
 
 
 for line in reversed(lines):
-    sha = says(line)
+    sha = says(line.strip())
     if sha:
         print(sha, line.strip()[:200], sep="\t")
         break
