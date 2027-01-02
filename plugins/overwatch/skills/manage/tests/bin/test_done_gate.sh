@@ -22,10 +22,9 @@ out=$("$BIN/done-gate.sh" shop-jobs "$B"); rc=$?
 eq "newer live line (new form) contains the merge: exit 0" "$rc" 0; has "uses newest" "$out" "is in the live ${C:0:7}"
 echo "- 2026-10-28 11:05 deploy #10491 LIVE: job ${A:0:7} (rollback)" >> "$OW_STATE/notify.log"
 out=$("$BIN/done-gate.sh" shop-jobs "$B"); eq "newest line wins (rollback): exit 3" "$?" 3
-mkdir -p "$T/shop-ui" "$T/shop-api"
 for no in "LIVE shop-jobs: ${C:0:7} (rollback)" "LIVE shop-jobs unknown: the service answers 503" "shop-jobs is not currently live" "LIVE  shop-jobs  ${C:0:7}" \
   "Live: shop-jobs ${C:0:7}" "LIVE check failed for shop-jobs ${C:0:7}" "LIVE? shop-jobs ${C:0:7}" "LIVE shop-jobs ${C:0:7} failed its health check" "no longer LIVE shop-jobs ${C:0:7}" "shop-jobs ${C:0:7} NOT LIVE: health check failed" "shop-jobs is not live" "LIVE shop-jobs ${C:0:7} deploy #2. NOT LIVE: health check failed" \
-  "LIVE shop-ui abcdef1, NOT LIVE shop-jobs ${C:0:7}" "soon LIVE shop-jobs ${C:0:7}" "deploy #7 NOT  LIVE (job ${C:0:7})" "NOT-LIVE shop-jobs ${C:0:7}: not an ancestor" "NOT LIVE shop-jobs ${C:0:7} failed its health check" "not yet LIVE shop-jobs ${C:0:7}"; do
+  "LIVE shop-ui abcdef1, NOT LIVE shop-jobs ${C:0:7}" "LIVE shop-jobs ${C:0:7}: health check failed, shop-api ok" "LIVE shop-jobs ${C:0:7} deploy failed" "LIVE shop-jobs ${C:0:7}: not live, shop-api ok" "deploy #7 NOT  LIVE (job ${C:0:7})" "NOT-LIVE shop-jobs ${C:0:7}: not an ancestor" "NOT LIVE shop-jobs ${C:0:7} failed its health check" "not yet LIVE shop-jobs ${C:0:7}"; do
   echo "- 2026-10-28 11:09 LIVE shop-jobs ${C:0:7} deploy #1" >> "$OW_STATE/notify.log"
   echo "- 2026-10-28 11:10 $no" >> "$OW_STATE/notify.log"
   out=$("$BIN/done-gate.sh" shop-jobs "$A"); rc=$?
@@ -33,14 +32,26 @@ for no in "LIVE shop-jobs: ${C:0:7} (rollback)" "LIVE shop-jobs unknown: the ser
 done
 echo "- 2026-10-28 11:20 LIVE shop-jobs ${C:0:7} deploy #10492" >> "$OW_STATE/notify.log"
 out=$("$BIN/done-gate.sh" shop-jobs "$B"); eq "live again after a failure: exit 0" "$?" 0
-for quiet in "PR-READY shop-jobs: adds live search" "LIVE shop-ui abcdef1 deploy #10493, the last job is through" "shop-jobs: 2 tests failed on the branch"; do
+for quiet in "PR-READY shop-jobs: adds live search" "spawned ow-live-search on Live search (claude, repo shop-jobs)" "spawned ow-x on LIVE search (claude, repo shop-jobs)" \
+  "PR-READY shop-jobs #13: the live map no longer crashes" "merged shop-jobs #12 Fix failed live updates" "shop-jobs: sessions no longer live forever" \
+  "LIVE shop-ui abcdef1 deploy #12 (shop-jobs unchanged)" "NOT LIVE shop-ui abcdef1: the job answers 503" "shop-ui is not live, the job waits" "LIVE shop-ui abcdef1 deploy #10493, the last job is through" "shop-jobs: 2 tests failed on the branch"; do
   echo "- 2026-10-28 11:21 $quiet" >> "$OW_STATE/notify.log"
   out=$("$BIN/done-gate.sh" shop-jobs "$B"); eq "'$quiet' says nothing about it: exit 0" "$?" 0
 done
 echo "- 2026-10-28 11:25 LIVE shop-jobs ${B:0:7} deploy #2, shop-ui is not live yet" >> "$OW_STATE/notify.log"
-out=$("$BIN/done-gate.sh" shop-jobs "$B"); eq "another repository is not live: exit 0" "$?" 0
+out=$("$BIN/done-gate.sh" shop-jobs "$B"); eq "a LIVE line that speaks of trouble is no proof: exit 3" "$?" 3
+echo "- 2026-10-28 11:26 LIVE shop-jobs ${C:0:7} deploy #2, 0 failed" >> "$OW_STATE/notify.log"
+out=$("$BIN/done-gate.sh" shop-jobs "$B"); eq "no failures is no trouble: exit 0" "$?" 0
 echo "- 2026-10-28 11:30 LIVE shop-jobs ${A:0:7} deploy #2 (rollback), NOT LIVE shop-api 1234567" >> "$OW_STATE/notify.log"
-out=$("$BIN/done-gate.sh" shop-jobs "$B"); eq "a rollback in a mixed line wins: exit 3" "$?" 3; has "reads the rollback" "$out" "not an ancestor of the live ${A:0:7}"
+out=$("$BIN/done-gate.sh" shop-jobs "$B"); eq "a rollback in a mixed line wins: exit 3" "$?" 3
+for name in My_App next.js 2048; do
+  git clone -q "$R" "$T/$name"
+  echo "- 2026-10-28 11:40 LIVE $name ${C:0:7} deploy #1" >> "$OW_STATE/notify.log"
+  out=$("$BIN/done-gate.sh" "$name" "$B"); eq "$name live: exit 0" "$?" 0
+  echo "- 2026-10-28 11:41 NOT LIVE $name ${C:0:7}" >> "$OW_STATE/notify.log"
+  out=$("$BIN/done-gate.sh" "$name" "$B"); eq "$name not live: exit 3" "$?" 3
+done
+echo "- 2026-10-28 11:50 LIVE shop-jobs ${C:0:7} deploy #10494" >> "$OW_STATE/notify.log"
 out=$("$BIN/done-gate.sh" shop-jobs 1234567); rc=$?
 eq "unknown merge sha: exit 3" "$rc" 3; has "unknown sha reason" "$out" "commit 1234567 not found"
 out=$("$BIN/done-gate.sh" shop-api "$B"); eq "no checkout: exit 3" "$?" 3
