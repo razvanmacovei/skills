@@ -25,35 +25,38 @@ try:
     lines = open(sys.argv[1], encoding="utf-8", errors="replace").read().split("\n")
 except OSError:
     lines = []
-NAME, SHA = r"([a-z][a-z0-9-]*)", r"([0-9a-f]{7,40})\b"
-NEG = re.compile(r"\b(?:not(?:\s+yet)?|no\s+longer|never|isn['’]?t)[\s-]+live\b(?:\s+yet)?", re.I)
-POS = re.compile(r"(?:- )?[\d: -]*(?:deploy #\d+ )?LIVE\b")
+PAIR = r"[a-z][a-z0-9-]* [0-9a-f]{7,40}\b"
+# the documented forms; what stands between LIVE and the commit is not guessed at
+LIVE = re.compile(r"(?:- )?[\d: -]*(?:deploy #\d+ )?LIVE(?: |: | \()(" + PAIR + "(?:, " + PAIR + ")*)")
+DENIED = re.compile(r"\b(?:(?:not|no longer|never|isn['’]?t)(?:\s+\w+)?[\s-]+live|fail\w*|down|unhealthy|crash\w*)\b", re.I)
 real = lambda name: ALIAS.get(name, name)
-pairs = lambda text: [(real(n), sha) for n, sha in re.findall(NAME + " " + SHA, text)]
-known = lambda name: real(name) == repo or name in ALIAS or os.path.isdir(os.path.join(os.environ["OW_WORKSPACE"], name))
+pairs = lambda text: {real(p.split()[0]): p.split()[1] for p in re.findall(r"(?<![\w-])" + PAIR, text)}
+words = lambda text: re.findall(r"(?<![\w-])[a-z][a-z0-9-]*(?![\w-])", text)
+
+
+def other(word):
+    """Is this another repository, so that the denial beside it is not about ours?"""
+    return real(word) != repo and (word in ALIAS or os.path.isdir(os.path.join(os.environ["OW_WORKSPACE"], word)))
 
 
 def says(line):
     """The live commit of the repo, "no", or None when the line is not about it. What is unclear counts as no."""
-    denied, first = set(), None
-    for m in NEG.finditer(line):
-        first = m.start() if first is None else first
-        after = re.split(r"\blive\b", line[m.end():], flags=re.I)[0]
-        who = {name for name, _ in pairs(after)}
-        near = re.search(NAME + r"(?: [0-9a-f]{7,40})?[\s:,]+(?:(?:is|was|still) +)*$", line[:m.start()])
-        if near and known(near.group(1)):
-            who.add(real(near.group(1)))
-        near = re.match(r"[\s:,]*" + NAME, after)
-        if near and known(near.group(1)):
-            who.add(real(near.group(1)))
-        denied |= who or {real(n) for n in re.findall(NAME, line)}
-    if repo in denied:
-        return "no"
-    m = POS.match(line)
-    for name, sha in pairs(line[m.end():first]) if m else []:
-        if name == repo:
-            return sha
-    return "no" if re.search(r"\bLIVE\b", line) and repo in dict(pairs(line)) else None
+    line = re.sub(r"\bdeploy #\d+(?!\d| LIVE)", "", line)
+    m = LIVE.match(line)
+    live = pairs(m.group(1)) if m else {}
+    if repo in live:
+        rest = line[m.end():]
+        for d in DENIED.finditer(rest):
+            before = re.search(r"([a-z][a-z0-9-]*)(?: [0-9a-f]{7,40})?[\s:,]+(?:(?:is|was|still) +)*$", rest[:d.start()])
+            after = re.match(r"[\s:,]*([a-z][a-z0-9-]*)", rest[d.end():])
+            if not (before and other(before.group(1)) or after and other(after.group(1))):
+                return "no"
+        return live[repo]
+    if not (re.search(r"\b(?:LIVE|Live)\b", line) or DENIED.search(line) and re.search(r"\blive\b", line, re.I)):
+        return None
+    # a short name such as "ui" is also a plain word: in a report about another repository it needs a commit beside it
+    named = set(pairs(line)) | set(words(line) if m else map(real, words(line)))
+    return "no" if repo in named else None
 
 
 for line in reversed(lines):

@@ -402,6 +402,7 @@ test('ship: a risky change with repairs is read once more as a whole, and what t
   const no2 = reviewed({ verdict: 'fix_first', acceptance: [{ n: 1, holds: 'no', proof: 'b.ts:9' }] })
   for (const acceptance of [['it sorts'], undefined]) assert.equal((await go(no2, { risky: true, acceptance }, finished({ files: ['z.ts'] }))).pushes, 0, 'an acceptance point that fails')
   const left = await ship([unit('A', { risky: true })], { Build: built({ off_brief: ['kept the route'] }), Review: reviewed({ findings: [nit] }), Finish: finished({ files: ['z.ts'] }) })
+  assert.match(inPhase(left.calls, 'Finish')[0].prompt, /resolved a conflict belongs in files/)
   assert.deepEqual(left.calls.filter(final).map(c => /kept the route/.test(c.prompt)), [true], 'a repair nobody asked for is read too')
   assert.match(again.finals[0].prompt, /Raised before and rejected[\s\S]*b\.ts:9/)
 })

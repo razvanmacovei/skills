@@ -145,7 +145,7 @@ const head = u => quoted(A) + 'Unit ' + u.key + ' of the repository ' + repoOf(u
 const BUILT = shape({ status: oneOf('built', 'in_flight', 'blocked'), why: string, files: strings, off_brief: { ...strings, description: 'where you left the brief, and why' }, questions: strings })
 const build = u => {
   const others = owned.filter(o => o.key !== u.key && o.path.startsWith(repoOf(u) + '/')).map(o => o.path.slice(repoOf(u).length + 1) + ' (' + o.key + ')')
-  return head(u) + '1. Is somebody on it already? Search the log of the base, the remote branches and the open and merged pull requests, for the number and for the symptom. If so return in_flight with the link and stop.\n'
+  return head(u) + '1. Is somebody on it already? Search the log of the base, the remote branches and the open and merged pull requests, for the symptom. If so return in_flight with the link and stop.\n'
     + '2. ' + (u.worktree ? 'Work only in the worktree above.' : 'Make the worktree: git fetch, then git worktree add --no-track with the new branch ' + u.branch + ' from the base. When it is there already, an earlier run of this unit left it: go on from what it holds.') + ' Check pwd before the first edit. Read the CLAUDE.md or AGENTS.md of the repository.\n'
     + '3. A rule, field, status or check rarely lives in one place. Search the code for all of them first, and bring them along in this change: forms, imports, copies, bulk actions, retries, deletion, timers, and the program that consumes the value.\n'
     + '4. For a defect write the test first and see it fail. For each value you read, a test says what happens when it is missing, empty, zero, late or refused.\n'
@@ -158,14 +158,14 @@ const build = u => {
 
 const FINISHED = shape({
   status: oneOf('ready', 'blocked'), why: string, answers: many({ id: string, answer: oneOf('fixed', 'rejected'), how: { ...string, description: 'name of the test for fixed, file:line for rejected' } }),
-  head: string, gate: GATE_ROWS, files: { ...strings, description: 'files you changed yourself, without those the merge of the base brought' }, live: strings, look_at: strings, questions: strings,
+  head: string, gate: GATE_ROWS, files: { ...strings, description: 'files you changed yourself, with every file where you resolved a conflict, without those the merge of the base brought unchanged' }, live: strings, look_at: strings, questions: strings,
 })
 const note = u => A.dir + '/' + slug(u.key) + '.pr.md'
 const finish = (u, b, open, nits, live) => head(u) + 'The change is built and reviewed. Finish it in the worktree.' + (b.off_brief.length ? ' The builder left the brief here: ' + b.off_brief.join('; ') + '.' : '') + '\n'
   + 'Open points: ' + JSON.stringify(open) + '\nNits, yours to take or leave: ' + JSON.stringify(nits) + '\nTo be seen live: ' + JSON.stringify(live) + '\n'
   + '1. Each open point gets one entry in answers, under its id. Go to its code first. Either fixed, and how names a test that fails when your repair is taken out, or rejected, and how cites the line that proves the point wrong. Repairs break things too: check who else calls the code and test the full package.\n'
   + '2. Read ' + notes + ' again for lines that begin with ' + u.key + '.\n'
-  + '3. Merge the base into the branch, never rebase. ' + gateText(u.gate) + '\n'
+  + '3. Merge the base into the branch, never rebase. A file where you resolved a conflict belongs in files. ' + gateText(u.gate) + '\n'
   + '4. When a screen changed, open it in both themes, look at the pictures, and put what the owner should open into look_at.\n'
   + '5. Write the text of the pull request to ' + note(u) + ', the title on the first line. Content: the effect for users, the proof (commands and the end of their output), rejected points with their reason, what remains to be watched after the deploy, and what a revert does not bring back, if there is such a thing (changed data, messages sent, a published version).\n'
   + 'Do not push: that comes after your answer. live lists what has to be proven on a running system, for a defect first the fault as it was reported.'
