@@ -45,8 +45,8 @@ def says(line):
         found = [p.split() for p in (m.group(1) or m.group(2)).split(", ")]
         ours = {sha for name, sha in found if name in NAMES}
         return None if not ours else ours.pop() if len(ours) == 1 else "no"
-    # without the number of the deploy: "deploy" may be the short name of a repository
-    return "no" if STATE.match(line) and re.search(OURS, re.sub(r"\bdeploy #\d+", "", line)) else None
+    # behind the date and "deploy #N": "deploy" may be the short name of a repository
+    return "no" if STATE.match(line) and re.search(OURS, line[re.match(START, line).end():]) else None
 
 
 for line in reversed(lines):

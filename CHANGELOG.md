@@ -2,6 +2,10 @@
 
 What changes for somebody who uses the skills or the plugin. The numbers are the versions of the `overwatch` plugin, the newest first. A skill copied alone has no number: go by the date.
 
+## 1.3.1 (2027-01-02)
+
+- **Pool**: `ow done-gate` also sees "NOT LIVE" for a repository whose name ends in `deploy`.
+
 ## 1.3.0 (2027-01-02)
 
 What you may notice after the update:
